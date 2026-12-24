@@ -72,8 +72,55 @@ python dj.py mix "空灵 Big Room" --bed "inbox/我的伴奏.wav" --source "inbo
 - 速度或齐拍不准时，用 `--bpm` 指定原始速度、`--start` 指定素材起点、`--cue` 指定伴奏入点。时间单位都是秒。想让副歌落在第二次 Drop 前，可把 Prism 的入点设为 75，Foundry 设为 61.538，混入 8 小节。
 - 用 `--guide auto` 启用保守的调性匹配，或 `--shift -2` 手动移调。自动检测是估计值。说唱、清唱、鼓组、转调歌曲和现场录音请优先听感校准。
 - `--preview` 仅渲染混入段及前后过渡，`--high` 增加人声分离重叠与两次推理，`--stems` 另存 32 位浮点分轨。主输出为 24 位 WAV、VBR MP3 与 `edit.json`。
-- `--sample` 接受原始切片名称或采样 ID。`--source` 和 `--sample` 二选一。内置循环的速度与长度会自动带入。
+- `--sample` 接受原始切片名称或采样 ID。`--source`、`--recording` 和 `--sample` 三选一。内置循环的速度与长度会自动带入。
 - 另有 `python dj.py inspect "inbox/片段.wav"` 和 `python dj.py find "底鼓 失真" --limit 4`。默认只返回摘要，无需把完整素材索引交给对话模型。
+
+## 本地曲库与分轨复用
+
+在 Windows 上，把有权使用的音乐文件夹拖到 [library.cmd](library.cmd) 上建立索引。之后双击它，会增量刷新并打开本机选曲页。需要 FFmpeg 和 FFprobe。也可以在项目目录使用下面的命令。
+
+1. 搜歌名，选一条录音。点估算时间可以试听原声，也可以拖动播放器后点「用当前入点」，或输入精确秒数。需要时可以手动校正原速 BPM。
+2. 选风格和 4、8 或 16 小节，点「生成试听」。整曲默认先分离人声，长现场录音默认保留所选片段原声。勾选「自动选段」会在开头的分析窗口内选择活跃片段。勾选「导出整条伴奏」会保留完整伴奏和一个混入段。
+3. 在结果区切换试听原声和处理版，用 WAV、MP3、版权与署名按钮另存。每次结果都自动保存在 `renders/Library/Previews`。关掉终端会结束本机服务，已导出文件保留。
+
+```powershell
+python dj.py library --index "D:\我的音乐" --page
+python dj.py library --refresh --page
+python dj.py library "黄霄云 盲选" --limit 3
+python dj.py library --bpm 160 --key "C#m" --limit 3
+python dj.py mix "《盲选》 Big Room" --guide auto --preview
+python serve.py --library
+```
+
+- 双击 `library.cmd` 后的生成按钮使用本机服务，服务只监听 127.0.0.1，按录音编号读取素材。不启动服务时可以直接打开 `renders/Library/index.html` 筛选、试听或复制混音命令。索引 `private/library.json` 和选曲页含本机文件路径，留在本机使用。
+- 索引按片段估计速度和调性。长现场录音最多分三处测量，速度与调性筛选必须在同一处满足。用 `--refresh` 增量更新。选择了同名录音时，给 `mix` 或 `piano` 传 `--recording` 和检索结果中的八位 ID。
+- `--guide auto` 在人声与伴奏重叠处压低部分持续的冲突频率。调性足够明确且相差不大时才自动移调，最多三半音。手动 `--start` 会从所选位置开始估计原速。
+- 新混音会写入 `CREDITS.txt` 以及 WAV、MP3 的版权和注释标签。先核对本机已有的署名记录和文件哈希。若无匹配，原文件标签会标明未经核实。词曲作者、发行方、视频发布者和具体版本录音权利人可能不同。
+
+### 钢琴片段
+
+```powershell
+python dj.py setup --piano
+python dj.py piano --recording "盲选" --start 320.947 --seconds 17.293
+python dj.py brief "古典夜曲 纯钢琴 71 BPM"
+python dj.py brief "Ragtime 纯钢琴 132 BPM"
+```
+
+钢琴功能可选。第一次安装会下载并校验约 676 MiB 的 BS-RoFormer SW6 模型。选择录音中钢琴清晰的前奏、过门或尾奏。`piano` 只分离录音里实际存在的钢琴，保留原速度、音高和停顿。片段可选 1 至 180 秒，时间以所选文件为准。分轨可能残留人声或其他乐器。重复处理同一段会复用缓存。需要新的器乐段落时，命令行 `brief` 还支持古典夜曲、室内乐、Ragtime、爵士和独奏钢琴。
+
+### 找回工程
+
+```powershell
+python dj.py recall
+python dj.py recall "盲选 夜曲" --gain 钢琴=0.8 --start 4 --end 27
+python dj.py recall "Halo" --gain 人声=0.5 --gain 伴奏=-0.8
+python dj.py mix "《星辰大海》 Liquid DnB" --preview
+python dj.py mix "UK Garage" --template Rain --recording "四季与你" --preview
+```
+
+这些命令用到本机 `renders/Style-Studies` 或 `renders/Club-Edits` 中的分轨及 `mix.json`，公开仓库不含私人分轨。用 `recall` 查看本机现有版本，指定曲目后可导出片段或调节轨道电平。原工程保留，改动另存到 `renders/Revisions`。每次导出前检查分轨长度、采样率和可用的校验值。
+
+有配套工程时，Liquid DnB、UK Garage 和带人声的 Ragtime 可复用 Swell、Rain 和 Parlor 的独立伴奏。模板默认使用 `--guide auto`。指定 `--bed` 可选自己的伴奏。纯钢琴、古典或爵士已有匹配版本时，`plan` 显示可直接调出的工程。没有适配的伴奏时会提示补充素材。
 
 ## 新伴奏与复用成本
 
@@ -103,6 +150,7 @@ python -m pytest -q
 python tests/screen.py
 python tests/browser_check.py
 python tests/edits_check.py
+python tests/library_check.py
 python dj.py demo all
 python tests/listening_check.py
 python tests/batch_check.py

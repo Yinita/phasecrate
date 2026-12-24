@@ -11,7 +11,7 @@ import dj
 from studio import RATE, SITE
 from studio.analyze import choose_excerpt, key_estimate, tempo
 from studio.brief import parse, sound_brief, find_source
-from studio.dsp import edge_fade, quality, read, gain
+from studio.dsp import edge_fade, quality, read, gain, ffmpeg
 from studio.remix import render, retime, mix_existing, nearest_tempo
 from studio import vocals
 from studio.audit import validate_kit
@@ -20,6 +20,22 @@ from studio.audit import validate_kit
 def clip(name="Close Your Eyes"):
     row=next(r for r in json.loads((SITE/"samples.json").read_text(encoding="utf8")) if r["name"]==name)
     return SITE/row["file"]
+
+
+def test_webm_import_keeps_first_packet_and_exact_offsets(tmp_path):
+    if b"libopus" not in ffmpeg("-encoders"):
+        pytest.skip("WebM fixture requires the Opus encoder")
+    src=clip()
+    webm=tmp_path/"口白测试.webm"
+    ffmpeg("-i",src,"-c:a","libopus","-b:a","160k",webm)
+    expected=read(src)
+    whole=read(webm)
+    assert whole.shape==expected.shape
+    assert np.sum(whole*expected)/(np.linalg.norm(whole)*np.linalg.norm(expected))>.95
+    for start in (0,.4):
+        offset=round(start*RATE)
+        part=read(webm,start=start,seconds=.9)
+        assert np.array_equal(part,whole[offset:offset+round(.9*RATE)])
 
 
 @pytest.mark.parametrize("idea,source,id_,bpm,raw",[

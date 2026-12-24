@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from studio import INBOX, RENDERS, SITE
-from studio.brief import find_source, parse, sound_brief
+from studio.brief import acoustic_style, find_source, parse, requested_tempo, sound_brief, source_hint
 
 
 def output(data):
@@ -17,7 +17,15 @@ def output(data):
 def command_parser():
     p=argparse.ArgumentParser(description="Phasecrate · 电子音乐采样库与本地混音工作台")
     tasks=p.add_subparsers(dest="task",required=True)
-    tasks.add_parser("setup",help="校验并安装本地人声分离模型")
+    setup=tasks.add_parser("setup",help="校验并安装本地分离模型")
+    setup.add_argument("--piano",action="store_true",help="只安装钢琴分离模型，约 676 MiB")
+    piano=tasks.add_parser("piano",help="分离本地录音中已有的钢琴，保留原速和留白")
+    source=piano.add_mutually_exclusive_group(required=True)
+    source.add_argument("--source",type=Path)
+    source.add_argument("--recording",help="已索引的录音 ID 或曲名")
+    piano.add_argument("--start",type=float,default=0,help="素材起点，秒")
+    piano.add_argument("--seconds",type=float,default=30,help="取样长度，默认 30 秒")
+    piano.add_argument("--target",type=float,default=-17,help="目标响度 LUFS，默认 −17")
     tasks.add_parser("doctor",help="检查环境、素材和人声模型")
     tasks.add_parser("audit",help="完整校验公开素材")
     for cmd,desc in [("plan","解析想法并在本地查找素材"),("brief","输出一条全新器乐的 Sound 请求参数")]:
@@ -35,10 +43,27 @@ def command_parser():
     samp.add_argument("query",nargs="?",default="")
     samp.add_argument("--limit",type=int,default=8)
     samp.add_argument("--source-only",action="store_true")
+    library=tasks.add_parser("library",help="建立或检索私有音乐目录，查看片段速度和调性")
+    library.add_argument("query",nargs="?",default="",help="歌名、歌手或素材 ID")
+    operation=library.add_mutually_exclusive_group()
+    operation.add_argument("--index",dest="folder",type=Path,help="首次建立索引的音频目录")
+    operation.add_argument("--refresh",dest="update",action="store_true",help="只扫描新增和修改过的文件")
+    library.add_argument("--page",action="store_true",help="创建本机离线选曲页")
+    library.add_argument("--bpm",type=float)
+    library.add_argument("--tolerance",type=float,default=3,help="速度容差，默认 3 BPM")
+    library.add_argument("--key",help="如 D、F#m、Eb")
+    library.add_argument("--limit",type=int,default=5)
+    recall=tasks.add_parser("recall",help="找回本机混音工程，使用已有分轨快速调音")
+    recall.add_argument("idea",nargs="?",default="",help="版本名，或曲名加风格")
+    recall.add_argument("--gain",dest="adjustment",action="append",help="例如 人声=-1.5。可重复")
+    recall.add_argument("--start",type=float,help="导出区间起点，秒")
+    recall.add_argument("--end",type=float,help="导出区间终点，秒")
+    recall.add_argument("--target",type=float,help="目标响度 LUFS")
     mk=tasks.add_parser("mix",help="从一条想法和本地音频制作混音")
     mk.add_argument("idea")
     inputs=mk.add_mutually_exclusive_group()
     inputs.add_argument("--source",type=Path)
+    inputs.add_argument("--recording",help="已索引的本地歌曲 ID 或歌名")
     inputs.add_argument("--sample",help="使用采样库里的原始切片名称，或用采样 ID 指定处理版")
     mk.add_argument("--kind",choices=["auto","vocal","mix","sample"],default="auto",
                     help="mix 从整曲分离人声，vocal 为干声，sample 保留用户片段原声")
@@ -49,9 +74,11 @@ def command_parser():
     mk.add_argument("--version",choices=["A","B","both"],help="选择伴奏 A / B，或对比两版")
     mk.add_argument("--sections",choices=["auto","one","two"],default="auto",help="长人声自动分两段或手动指定")
     mk.add_argument("--shift",type=float,default=0,help="人声移调半音数")
-    mk.add_argument("--guide",choices=["auto","off"],default="off",help="按置信度选择是否自动移调")
+    mk.add_argument("--guide",choices=["auto","off"],help="按置信度移调并减少人声与伴奏摩擦。工程模板默认 auto")
     mk.add_argument("--level",type=float,default=0,help="人声相对增益，单位 dB")
-    mk.add_argument("--bed",dest="backing",type=Path,help="自选本地伴奏路径")
+    bed=mk.add_mutually_exclusive_group()
+    bed.add_argument("--bed",dest="backing",type=Path,help="自选本地伴奏路径")
+    bed.add_argument("--template",help="复用本机已有工程的独立伴奏，例如 Swell")
     mk.add_argument("--bed-bpm",dest="backing_bpm",type=float,help="自选伴奏原始 BPM")
     mk.add_argument("--preview",action="store_true",help="只输出混入段和前后过渡")
     mk.add_argument("--high",action="store_true",help="提高分离质量，增加推理耗时")
@@ -111,25 +138,68 @@ def variants(args):
     return rows
 
 
+def proposal(idea):
+    from studio.recall import apply_template, available_templates, matches, suggested_template
+    from studio.recordings import pick
+    key=suggested_template(idea)
+    acoustic=acoustic_style(idea)
+    sessions=[d for _,d in matches(idea)]
+    if acoustic:
+        tempo=requested_tempo(idea)
+        if tempo is not None and not 45<=tempo<=200:
+            raise ValueError("原声器乐简报支持 45 到 200 BPM。")
+        p=dict(idea=idea,sourceHint=source_hint(idea),genre=acoustic,backing=None,bpm=tempo)
+    else:
+        p=parse(idea)
+    if key and not (acoustic and len(sessions)==1):
+        meta=available_templates().get(key)
+        if meta:
+            p=apply_template(parse(idea),meta)
+        else:
+            p=dict(idea=idea,sourceHint=source_hint(idea),genre={"swell":"Liquid DnB","rain":"UK Garage",
+                    "parlor":"Ragtime"}[key],bpm=requested_tempo(idea),backing=None)
+    if sessions:
+        p["sessions"]=[d["bed"] for d in sessions]
+        if acoustic and len(sessions)==1:
+            p.update(genre=sessions[0]["genre"],backing=sessions[0]["bed"],bpm=sessions[0]["bpm"],
+                     recall=sessions[0]["bed"])
+    src=find_source(p)
+    if src is None and p["sourceHint"]:
+        src=pick(p["sourceHint"],optional=True)
+    if not p.get("backing"):
+        p["action"]="可用 dj.py brief 准备新器乐。用 dj.py piano 提取录音已有钢琴，或在 mix 里指定 --bed。"
+    return p|{"matched":src.name if src else None}
+
+
 def run(args):
     task=args.pop("task")
+    if task=="recall":
+        from studio.recall import command
+        return command(**args)
+    if task=="library":
+        from studio.recordings import command
+        return command(**args)
     if task=="plan":
-        p=parse(args["idea"])
-        src=find_source(p)
-        return p|{"matched":src.name if src else None}
+        return proposal(args["idea"])
+    if task=="piano":
+        from studio.piano import command
+        return command(**args)
     if task=="brief": return sound_brief(args["idea"])
     if task=="find": return search(**args)
     if task=="doctor":
         import shutil
-        from studio import vocals
+        from studio import piano, vocals
         from studio.dsp import call
         ff=shutil.which("ffmpeg")
         return dict(python=sys.version.split()[0],ffmpeg=bool(ff),
                     rubberband=bool(ff and b"rubberband" in call([ff,"-hide_banner","-filters"])),
-                    model=vocals.verified(vocals.WEIGHTS), samples=len(json.loads((SITE/"samples.json").read_text(encoding="utf8"))),
+                    model=vocals.verified(vocals.WEIGHTS),piano=piano.verified(), samples=len(json.loads((SITE/"samples.json").read_text(encoding="utf8"))),
                     tracks=len(json.loads((SITE/"tracks.json").read_text(encoding="utf8"))))
     if task=="setup":
-        from studio.vocals import install
+        if args.get("piano"):
+            from studio.piano import install
+        else:
+            from studio.vocals import install
         INBOX.mkdir(exist_ok=True)
         RENDERS.mkdir(exist_ok=True)
         return {"ready":install().name}
@@ -147,7 +217,36 @@ def run(args):
         return tempo(x,args["target"])|{"key":key_estimate(x)}|quality(x)
     from studio.remix import render
     if task=="mix":
+        from studio.recall import auto_template, backing, suggested_template
+        template=args.pop("template",None)
+        if not template and not args.get("backing"):
+            idea=args["idea"]
+            acoustic=acoustic_style(idea)
+            if acoustic and not any(v for k,v in args.items() if k not in {"idea","kind","sections","preview"}) and args["kind"]=="auto":
+                from studio.recall import command, matches
+                found=matches(idea)
+                if len(found)==1 and found[0][1]["title"] in idea:
+                    return command(idea)|{"recalled":True}
+            template=auto_template(idea)
+            if not template and (acoustic or suggested_template(idea)):
+                raise ValueError("未匹配到对应风格的独立伴奏。用 recall 找回已有版本，piano 提取原录音钢琴，或用 --bed 选择伴奏。")
+        if template:
+            if args.get("guide") is None:
+                args["guide"]="auto"
+            audio,meta=backing(template)
+            if args.get("backing_bpm") and args["backing_bpm"]!=meta["bpm"]:
+                raise ValueError("工程伴奏的原速已记录。请在想法里写希望的目标 BPM。")
+            args.update(backing=audio,backing_bpm=meta["bpm"],preset=meta)
+        recording=args.pop("recording",None)
         sample=args.pop("sample",None)
+        if recording:
+            from studio.recordings import pick
+            args["source"]=pick(recording)
+        elif not sample and not args.get("source"):
+            plan=parse(args["idea"])
+            if plan["sourceHint"] and not find_source(plan):
+                from studio.recordings import pick
+                args["source"]=pick(plan["sourceHint"],optional=True)
         if sample:
             item=select_sample(sample)
             args["source"]=SITE/item["file"]

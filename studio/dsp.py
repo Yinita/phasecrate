@@ -42,9 +42,19 @@ def read(path, rate=RATE, start=0.0, seconds=None):
     path = Path(path).resolve(strict=True)
     if not path.is_file() or path.suffix.lower() not in AUDIO_EXT:
         raise ValueError("请选择受支持的音频文件。")
-    args = ["-protocol_whitelist", "file,pipe", "-ss", str(start), "-i", path]
-    if seconds is not None:
-        args.extend(["-t", str(seconds)])
+    args = ["-protocol_whitelist", "file,pipe"]
+    if path.suffix.lower() == ".webm":
+        # Seeking to timestamp zero can skip the first Opus packet in WebM.
+        # Count decoded samples instead so an excerpt matches the full import.
+        first = round(start * rate)
+        trim = f"atrim=start_sample={first}"
+        if seconds is not None:
+            trim += f":end_sample={first + round(seconds * rate)}"
+        args.extend(["-i", path, "-af", f"aresample={rate},{trim},asetpts=N/SR/TB"])
+    else:
+        args.extend(["-ss", str(start), "-i", path])
+        if seconds is not None:
+            args.extend(["-t", str(seconds)])
     raw = ffmpeg(*args, "-map", "0:a:0", "-ar", rate, "-ac", 2, "-f", "f32le", "pipe:1")
     x = np.frombuffer(raw, dtype="<f4").reshape(-1, 2).copy()
     if not len(x) or not np.isfinite(x).all():

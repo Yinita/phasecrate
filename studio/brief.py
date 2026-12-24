@@ -15,18 +15,28 @@ def norm(t):
     return re.sub(r"[\W_]+","",t.lower())
 
 
-def parse(text,version=None):
+def source_hint(text):
     s=norm(text)
     title=next((k for k,words in SONGS.items() if any(w in s for w in words)),None)
     m=re.search("《(.+?)》",text)
     if m:
         named=m.group(1).strip()
         title=next((k for k,aliases in SONGS.items() if norm(named) in aliases),named)
+    return title
+
+
+def requested_tempo(text):
+    m=re.search(r"(?i)(?<!\d)(\d{2,3}(?:\.\d+)?)\s*bpm|bpm\s*(\d{2,3}(?:\.\d+)?)(?!\d)",text)
+    return float(m.group(1) or m.group(2)) if m else None
+
+
+def parse(text,version=None):
+    s=norm(text)
+    title=source_hint(text)
     raw=any(w in s for w in ["raw","粗糙","毛刺","狂暴","粗粝","脏","髒","凶","狠","硬核","工业","工業"])
     big=any(w in s for w in ["bigroom","主舞台","音乐节","大房间","大屋","大室","大房","festival"])
     hard=any(w in s for w in ["techno","schranz","硬派","仓库","工业","硬核","铁克诺","硬核铁","硬铁"])
-    m=re.search(r"(?i)(?<!\d)(\d{2,3}(?:\.\d+)?)\s*bpm|bpm\s*(\d{2,3}(?:\.\d+)?)(?!\d)",text)
-    requested=float(m.group(1) or m.group(2)) if m else None
+    requested=requested_tempo(text)
     if requested is not None and not 85<=requested<=200: raise ValueError("目标速度请设为 85–200 BPM。")
     big=big or "prism" in s or "halo" in s
     hard=hard or "foundry" in s or "kiln" in s
@@ -90,8 +100,48 @@ def find_source(plan, folder=INBOX):
     return matches[0] if matches else None
 
 
+def acoustic_style(text):
+    """Match the acoustic arrangements only when a dance style has not been selected."""
+    s=norm(re.sub("《[^》]*》","",text))
+    if any(v in s for v in ("techno","bigroom","house","trance","dnb","drumandbass","drumbass","鼓打贝斯","garage","ukg",
+                             "dubstep","hardstyle","主舞台","硬核","浩室","贝斯音乐","车库")):
+        return None
+    pure=any(a in s for a in ("纯钢琴","钢琴纯音乐","钢琴独奏","solopiano","pianosolo","pianoinstrumental"))
+    if any(a in s for a in ("ragtime","拉格泰姆","拉格泰姆音乐","雷格泰姆")):
+        return "Ragtime Piano" if pure else "Ragtime"
+    if any(a in s for a in ("jazz","爵士")):
+        return "Jazz Piano"
+    if any(a in s for a in ("室内乐","chamber","古典弦乐")) and not pure:
+        return "Chamber Classical"
+    if any(a in s for a in ("nocturne","夜曲","古典","classical")):
+        return "Classical Nocturne"
+    return "Solo Piano" if pure else None
+
+
+def acoustic_brief(text, style):
+    defaults={
+        "Classical Nocturne":(71,"Romantic concert grand nocturne with gentle rubato, a tender flowing upper register and a warm natural room. Piano alone."),
+        "Solo Piano":(80,"Intimate acoustic grand piano solo, legato and delicate, light natural pedaling. Piano alone."),
+        "Jazz Piano":(81,"Warm, lyrical solo jazz piano with softly swinging, spacious phrasing and expressive dynamics. Piano alone."),
+        "Ragtime":(120,"Bouncy syncopated acoustic ragtime piano. Start with sparse left-hand stride accompaniment, then a clear bright treble response. Piano alone."),
+        "Ragtime Piano":(132,"Crisp solo ragtime grand piano with a lively syncopated stride, restrained opening and a playful virtuosic answer. Piano alone."),
+        "Chamber Classical":(70,"Acoustic chamber music with solo cello, restrained piano and lyrical strings, a quiet central passage, a broad crescendo and a soft resolution."),
+    }
+    bpm,description=defaults[style]
+    requested=requested_tempo(text)
+    if requested is not None:
+        bpm=requested
+        if not 45<=bpm<=200:
+            raise ValueError("原声器乐简报支持 45 到 200 BPM。")
+    desc=f"Original instrumental, approximately {bpm:g} BPM. {description} No percussion or vocals. Natural ending with quiet decay."
+    return {"seconds":48.0,"caption":{"description":desc}}
+
+
 def sound_brief(text):
     """Prepare a compact original-instrumental brief from an allowlist of terms."""
+    acoustic=acoustic_style(text)
+    if acoustic:
+        return acoustic_brief(text,acoustic)
     plan=parse(text)
     data=json.loads((SITE/"recipes.json").read_text(encoding="utf8"))
     clean=norm(re.sub("《[^》]*》","",text))

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'">
+<title>Phasecrate · 本地选曲</title>
+<style>
+@font-face{font-family:Space;src:url(../../docs/fonts/space-grotesk.ttf) format("truetype")}
+@font-face{font-family:Barlow;src:url(../../docs/fonts/barlow-condensed.ttf) format("truetype")}
+:root{color-scheme:dark;--accent:#c1fd54;--line:#34373a;--muted:#adb3b9}
+*{box-sizing:border-box}
+body{margin:0;background:#101113;color:#f5f5f5;font:14px/1.5 Space,"Microsoft YaHei",sans-serif}
+main{width:min(1190px,94%);margin:0 auto;padding-bottom:36px}
+h1,h2,p{margin:0}
+header,.filters,.tools,.stats,.jump,.copy,.pager{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;gap:16px;padding:24px 0;border-bottom:1px solid var(--line)}
+h1{font:normal 43px/.99 Barlow,sans-serif;letter-spacing:.02em}
+b,h1 span,#status,.time{color:var(--accent)}
+.tag{color:var(--muted);font-size:12px}
+header a{color:inherit;text-decoration:none;font-size:13px}
+input,button,select{border:1px solid #45494e;border-radius:7px;color:inherit;background:#1b1d20;font:inherit;min-height:38px;padding:0 12px}
+button,select{cursor:pointer}button:hover:not(:disabled),a:hover{border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.filters{margin:20px 0 12px;flex-wrap:wrap}#q{flex:1;min-width:180px}
+#bpm{width:120px}#key{max-width:105px}
+.stats{justify-content:space-between;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:18px}
+.layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(316px,1fr);gap:20px}
+aside,section{min-width:0}
+aside{align-self:start;position:sticky;top:12px;padding:22px;background:#1a1c1f;border:1px solid var(--line);border-radius:12px}
+h2{font-size:20px;overflow-wrap:anywhere;margin:10px 0 6px}
+#artist{font-size:12px;color:var(--muted)}
+audio{width:100%;height:44px;margin:18px 0;display:block}
+button[aria-pressed=true],button.hit[aria-pressed=true]{border-color:#738d49;background:#25301d;color:var(--accent)}
+.jump{flex-wrap:wrap;margin:8px 0 13px}.jump button{font:12px/1.4 Consolas,monospace;padding:6px 9px;text-align:left;flex-grow:1}
+.list-head,.hit{display:grid;grid-template-columns:minmax(0,1fr) 58px 57px 48px;gap:8px;align-items:center;width:100%;font-variant-numeric:tabular-nums;text-align:left}
+.list-head{height:31px;color:var(--muted);font-size:12px;padding:0 11px}
+.hit{background:transparent;border-radius:0;min-height:65px;padding:10px;border:1px solid transparent;border-bottom-color:var(--line)}
+.hit:hover{background:#1b1e20}.hit>span:first-child{min-width:0}.hit strong,.hit small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.hit small{font-size:11px;color:var(--muted);margin-top:3px}.hit strong{font-size:14px}
+.hit>span:not(:first-child){font:13px Consolas,monospace}
+.pager{justify-content:space-between;padding:18px 2px}.pager button,.copy button{font-size:12px}
+.tools{flex-wrap:wrap;border-top:1px solid var(--line);margin-top:17px;padding-top:16px}
+.tools select{width:100%}.copy{margin:9px 0}.copy button{flex:1}
+#command{display:block;overflow-wrap:anywhere;font:12px/1.6 Consolas,monospace;background:#101214;border:1px solid var(--line);border-radius:7px;padding:10px;user-select:all}
+#status{min-height:19px;font-size:12px}
+@media(max-width:805px){.layout{grid-template-columns:100%}aside{grid-row:1;position:static;padding:15px}h1{font-size:32px}.list-head,.hit{grid-template-columns:minmax(0,1fr) 46px 45px 33px;gap:5px}.hit>span:not(:first-child){font-size:11px}.filters{gap:6px}.filters input,.filters select,.filters button{padding:0 7px;font-size:12px}#q{min-width:145px}h2{font-size:17px}audio{margin:11px 0}.tools{margin-top:10px;padding-top:10px}header{padding:17px 0}}
+[hidden]{display:none!important}
+.timing{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:var(--muted);margin-bottom:9px}
+.timing input{width:100%;margin-top:3px;padding:0 8px;min-height:34px;font:13px Consolas,monospace;color:white}
+.timing label{min-width:0}
+#durationChoice{display:flex;gap:6px 15px;flex-wrap:wrap;margin-top:7px}
+#durationChoice label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+#durationChoice input{min-height:0;margin:0;accent-color:var(--accent)}
+#mark{padding:0 6px;white-space:nowrap}
+#job{display:grid;grid-template-columns:minmax(120px,1.5fr) minmax(90px,1fr);gap:8px}
+#job select{width:100%;min-width:0;padding:0 7px;font-size:13px}
+#renderBox{margin-top:9px}
+#generate{background:var(--accent);font-weight:700;color:#152105;border-color:var(--accent);width:100%;margin-top:9px;min-height:43px}
+#generate:hover:not(:disabled){background:#d0ff80}
+#clock{color:var(--accent);font-family:Consolas,monospace}
+#output{border-top:1px solid var(--line);padding:12px 0;margin-top:12px}
+#output h3{margin:0;overflow-wrap:anywhere;font-size:15px}
+#result{margin:12px 0}#resultLinks{display:flex;gap:9px;flex-wrap:wrap}
+#resultLinks a{color:var(--accent);padding:5px 9px;border-radius:5px;border:1px solid #434b3c;background:#252b20;font-size:12px;text-decoration:none}
+#jobState{overflow-wrap:anywhere;font-size:13px;margin-top:8px;color:#d7dce0}
+#jobState[role=alert]{color:#ffc296}
+#resultReport{margin-top:7px}
+.working{position:relative;overflow:hidden}
+.working::after{content:"";position:absolute;width:18%;height:2px;background:#4d6824;left:0;bottom:1px;animation:move 1s infinite alternate ease-in-out}
+@keyframes move{to{left:82%}}
+@media(prefers-reduced-motion:reduce){.working::after{animation:none}}
+@media(max-height:960px){aside{position:static}}
+</style>
+</head>
+<body><main>
+<header><div><h1>PHASECRATE <span>LIBRARY</span></h1><div class="tag">本机曲库　·　原录音只读</div></div><a href="../Style-Studies/index.html">成品试听 ↗</a></header>
+<div class="filters">
+<input type="search" id="q" placeholder="输入曲名、歌手或 ID" aria-label="检索曲名、歌手或 ID">
+<select id="artistFilter" aria-label="歌手"><option value="">全部歌手</option></select>
+<input type="number" id="bpm" placeholder="BPM ±3" min="45" max="230" aria-label="目标 BPM，范围正负三">
+<select id="key" aria-label="调性"><option value="">全部调性</option></select>
+<button id="clear">清空筛选</button>
+</div>
+<div class="stats"><span id="count" role="status"></span><span>速度和调性为局部估计。同一首歌可以有多个试听位置。</span></div>
+<div class="layout">
+<section><div class="list-head"><span>曲名 / 来源</span><span>时长</span><span>BPM</span><span>调性</span></div>
+<div id="list"></div>
+<div class="pager"><button id="prev">上一页</button><span id="pnum"></span><button id="next">下一页</button></div></section>
+<aside>
+<div id="artist"></div><h2 id="title">选择一首录音</h2><div class="tag" id="meta"></div>
+<audio id="audio" controls preload="metadata"></audio>
+<div class="tag">选择估算片段试听</div><div class="jump" id="jump"></div><div id="details" class="tag"></div>
+<div class="tools"><label for="template">选择试听方式</label>
+<select id="template"><option data-id="halo">Big Room 130 BPM</option><option data-id="prism">Big Room 128 BPM</option><option data-id="kiln">Raw Hard Techno 160 BPM</option><option data-id="foundry">Industrial Hard Techno 156 BPM</option><option data-piano="1">提取原钢琴 · 30 秒</option><option data-mix="swell">Liquid DnB 168 BPM</option><option data-mix="rain">UK Garage 132 BPM</option><option data-mix="parlor">Ragtime 120 BPM</option><option data-mix="alloy">Alloy · Hard Techno 160 BPM</option><option data-mix="flare">Flare · Hard Techno 156 BPM</option></select></div>
+<div class="copy"><button id="mark">用当前入点</button><span id="clock" aria-label="已选入点">00:00</span><button id="save">复制命令</button></div>
+<div class="timing"><label>入点秒数<input id="startSec" type="number" min="0" step="0.01"></label><label id="originalBpmLabel">原速 BPM<input id="originalBpm" type="number" placeholder="自动估算" min="45" max="230" step="0.01"></label></div>
+<div id="renderBox" hidden>
+<div id="job">
+<select id="mode" aria-label="输入类型"><option value="mix">先分离人声</option><option value="sample">保留片段原声</option><option value="vocal">已有干声</option></select>
+<select id="bars" aria-label="人声长度"><option value="4">4 小节</option><option value="8" selected>8 小节</option><option value="16">16 小节</option></select>
+</div>
+<div class="tag" id="durationChoice"><label><input id="auto" type="checkbox">自动选段</label><label><input id="full" type="checkbox">导出整条伴奏</label></div>
+<button id="generate" disabled>生成试听</button><div id="jobState" role="status" aria-live="polite"></div>
+<div id="output" hidden>
+<h3 id="resultTitle"></h3>
+<p class="tag" id="resultReport"></p>
+<audio id="result" controls preload="metadata"></audio>
+<div id="resultLinks"><a id="getWav" download>WAV</a><a id="getMp3" download>MP3</a><a id="getCredits" download>版权与署名</a></div>
+</div>
+</div>
+<code id="command"></code>
+<p id="status" role="status"></p>
+<p class="tag" id="help">在项目目录运行命令，或双击 library.cmd 打开带生成按钮的本机选曲页。输出只存到本机 renders。长现场录音默认保留片段原声。钢琴选项仅提取录音已有的钢琴声，首次使用前需安装钢琴分离模型。</p>
+</aside></div>
+</main>
+<script>
+'use strict';
+const live=/*live*/false;
+const available=new Set(/*available*/[]);
+for(const opt of document.querySelectorAll('#template [data-mix]'))if(!available.has(opt.dataset.mix))opt.remove();
+const rows=/*library*/[];
+const $=id=>document.getElementById(id);
+const player=$('audio');
+const per=18;
+let view=[],current=null,at=0,page=0,match=null,busy=false;
+const result=$('result');
+if(live){
+ $('renderBox').hidden=false;$('command').hidden=true;
+ $('help').textContent='只在此电脑处理。音频和署名自动保存到 renders/Library/Previews。初次分离钢琴可能需要几分钟。';
+}
+player.onplay=()=>result.pause();
+result.onplay=()=>player.pause();
+const ctime=t=>{
+ const v=Math.floor(t);return (v>=3600?Math.floor(v/3600)+':':'')+String(Math.floor(v/60)%60).padStart(2,'0')+':'+String(v%60).padStart(2,'0');
+};
+const normal=s=>s.normalize('NFKC').toLowerCase().replace(/雲/g,'云').replace(/黃/g,'黄').replace(/選/g,'选').replace(/[《》]/g,'');
+for(const v of [...new Set(rows.map(o=>o.artist))].sort())$('artistFilter').add(new Option(v,v));
+for(const v of [...new Set(rows.flatMap(o=>o.windows.map(w=>w.key)))].sort())$('key').add(new Option(v,v));
+const bpmValue=()=>Number($('originalBpm').value)||null;
+function command(){
+ if(!current)return;
+ const {mix,piano}=$('template').selectedOptions[0].dataset;
+ const auto=$('auto').checked&&!piano;
+ $('clock').textContent=auto?'自动':ctime(at);
+ $('startSec').disabled=auto;
+ $('originalBpmLabel').hidden=!!piano;
+ $('originalBpm').disabled=!!piano||auto;
+ $('job').hidden=$('durationChoice').hidden=!!piano;
+ $('generate').disabled=busy;
+ if(!busy)$('generate').textContent=piano?'提取钢琴试听':$('full').checked?'导出整版':'生成试听';
+ if(piano){
+   $('command').textContent='.\\.venv\\Scripts\\python.exe dj.py piano --recording '+current.id+' --start '+at.toFixed(2)+' --seconds 30';
+   return;
+ }
+ const template=mix?' --template '+mix:'';
+ const mode=$('mode').value;
+ const speed=bpmValue()?' --bpm '+bpmValue():'';
+ const timing=auto?'':' --start '+at.toFixed(2)+speed;
+ $('command').textContent='.\\.venv\\Scripts\\python.exe dj.py mix "'+$('template').value+'" --recording '+current.id+template+' --kind '+mode+timing+' --guide auto'+(live?' --bars '+$('bars').value:'')+(live&&$('full').checked?'':' --preview');
+}
+function point(w,sec){
+ match=w;at=sec;
+ $('startSec').max=Math.max(0,current.s-.01).toFixed(2);
+ $('startSec').value=at.toFixed(2);
+ $('originalBpm').value=w&&w.tc>=.38?w.bpm:'';
+ for(const btn of $('jump').children)btn.setAttribute('aria-pressed',String(Math.abs(Number(btn.dataset.time)-at)<.005));
+ const manual=at>0&&(!w||Math.abs(at-w.t)>.01);
+ $('details').textContent=manual?'手动入点　'+at.toFixed(2)+' 秒'+(w?'　·　附近估计 '+w.bpm+' BPM / '+w.key:''):
+   w?'片段识别置信度　速度 '+Math.round(100*w.tc)+'%　调性 '+Math.round(100*w.kc)+'%':'点击播放可从头听';
+}
+function change(w,run=false){
+ point(w,w?w.t:0);
+ if(run)$('auto').checked=false;
+ player.currentTime=at;
+ if(run)player.play().catch(()=>{$('status').textContent='浏览器无法播放该格式，请用命令行读取。'});
+ $('status').textContent='';command();
+}
+function select(row,w){
+ player.pause();current=row;
+ $('mode').value=current.s>720?'sample':'mix';
+ $('title').textContent=row.title;
+ $('artist').textContent=row.artist;
+ $('meta').textContent=ctime(row.s)+'　/　'+row.id;
+ player.src=row.file;
+ $('jump').replaceChildren();
+ for(const m of [null,...row.windows]){
+  const b=document.createElement('button');b.type='button';
+  b.textContent=m?ctime(m.t)+' · '+m.bpm+' / '+m.key:'开头';
+  b.dataset.time=m?m.t:0;b.onclick=()=>change(m,true);$('jump').append(b);
+ }
+ change(w);
+ for(const b of $('list').children)b.setAttribute('aria-pressed',String(b.dataset.id===row.id));
+}
+function draw(){
+ const pages=Math.max(1,Math.ceil(view.length/per));
+ page=Math.max(0,Math.min(pages-1,page));
+ $('count').textContent=view.length+' / '+rows.length+' 首　·　'+(view.reduce((n,o)=>n+o.r.s,0)/3600).toFixed(1)+' 小时';
+ $('list').replaceChildren();
+ if(!view.length)$('list').textContent='没有匹配的素材，可以放宽速度范围或调性。';
+ for(const {r,w} of view.slice(page*per,(page+1)*per)){
+  const b=document.createElement('button');b.className='hit';b.type='button';b.dataset.id=r.id;b.title=r.title;
+  const label=document.createElement('span');const song=document.createElement('strong');const info=document.createElement('small');
+  song.textContent=r.title;info.textContent=r.artist+(r.artist?' · ':'')+r.id;label.append(song,info);b.append(label);
+  for(const value of [ctime(r.s),w?.bpm??'—',w?.key??'—']){const slot=document.createElement('span');slot.textContent=value;b.append(slot)}
+  b.onclick=()=>{select(r,w);if(innerWidth<806)$('title').scrollIntoView({block:'start'})};
+  b.setAttribute('aria-pressed',String(r.id===current?.id));$('list').append(b);
+ }
+ $('prev').disabled=page===0;$('next').disabled=page===pages-1;
+ $('pnum').textContent=(page+1)+' / '+pages;
+}
+function filter(){
+ const words=normal($('q').value).split(/\s+/).filter(Boolean);
+ const key=$('key').value,bpm=Number($('bpm').value),artist=$('artistFilter').value;
+ view=[];
+ for(const r of rows){
+  const name=normal(r.artist+' '+r.title+' '+r.id);
+  if((artist&&r.artist!==artist)||words.some(s=>!name.includes(s)))continue;
+  const options=r.windows.filter(w=>(!bpm||Math.abs(w.bpm-bpm)<=3)&&(!key||w.key===key));
+  if(!options.length&&(bpm||key))continue;
+  const score=w=>w.tc+(key?2:.75)*w.kc-(bpm?Math.abs(w.bpm-bpm)*.25:0);
+  options.sort((a,b)=>score(b)-score(a));
+  view.push({r,w:options[0],score:(options.length?score(options[0]):0)+(words.length&&normal(r.title)===words.join(' ')?10:0)});
+ }
+ view.sort((a,b)=>((key||bpm||words.length)?b.score-a.score:0)||a.r.title.localeCompare(b.r.title,'zh-CN'));
+ page=0;draw();
+ if(view[0]&&(!current||player.paused))select(view[0].r,view[0].w);
+}
+for(const id of ['q','key','bpm','artistFilter'])$(id).oninput=filter;
+$('clear').onclick=()=>{for(const id of ['q','key','bpm','artistFilter'])$(id).value='';filter()};
+$('next').onclick=()=>{page++;draw()};$('prev').onclick=()=>{page--;draw()};
+for(const id of ['template','mode','bars','full','auto'])$(id).onchange=command;
+$('mark').onclick=()=>{
+ if(!current)return;
+ $('auto').checked=false;
+ const time=player.currentTime;
+ point(current.windows.find(w=>Math.abs(w.t-time)<20),time);
+ $('status').textContent='已选入点 '+ctime(at);command();
+};
+$('startSec').onchange=()=>{
+ if(!current)return;
+ const sec=$('startSec').valueAsNumber;
+ if(!Number.isFinite(sec)||sec<0||sec>=current.s){
+   $('startSec').value=at.toFixed(2);
+   $('status').textContent='入点超出录音范围';return;
+ }
+ point(current.windows.find(w=>Math.abs(w.t-sec)<20),sec);
+ player.currentTime=sec;
+ $('status').textContent='已选入点 '+ctime(at);command();
+};
+$('originalBpm').onchange=()=>{
+ if(!$('originalBpm').validity.valid){
+   $('originalBpm').value='';
+   $('status').textContent='原速范围为 45 到 230 BPM，已切回自动估算。';
+ }
+ command();
+};
+$('save').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('command').textContent);$('status').textContent='命令已复制'}
+ catch(e){$('command').hidden=false;$('status').textContent='请选中命令，按 Ctrl+C 复制'}
+};
+$('generate').onclick=async()=>{
+ if(!current||!live||busy)return;
+ const opt=$('template').selectedOptions[0];
+ const style=opt.dataset.piano?'piano':opt.dataset.mix||opt.dataset.id;
+ const auto=$('auto').checked&&style!=='piano';
+ const bpm=auto||style==='piano'?null:bpmValue();
+ const stamp=auto?'自动选段':ctime(at);
+ const payload={style,code:current.id,at:auto?null:Number(at.toFixed(2)),mode:$('mode').value,bpm,bars:Number($('bars').value),full:$('full').checked};
+ const label=current.title+' · '+opt.textContent+' · '+stamp;
+ const filename=(current.title.slice(0,50)+'-'+style+'-'+(auto?'auto':at.toFixed(2))).replace(/[\\/:*?"<>|]/g,'-');
+ busy=true;player.pause();result.pause();
+ const button=$('generate'),state=$('jobState');
+ button.disabled=true;button.classList.add('working');state.setAttribute('role','status');
+ const begun=Date.now();
+ const timer=()=>button.textContent='处理中　'+Math.floor((Date.now()-begun)/1000)+' 秒';
+ timer();const counter=setInterval(timer,1000);
+ state.textContent='正在处理《'+current.title+'》 · '+stamp;
+ try{
+  const res=await fetch('render',{method:'POST',headers:{'Content-Type':'application/json','X-Phasecrate':location.pathname.split('/')[2]},body:JSON.stringify(payload)});
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error||'导出失败，请重新选择片段。');
+  $('resultTitle').textContent=label+(auto&&Number.isFinite(data.start)?' '+ctime(data.start):'');
+  $('resultReport').textContent=data.LUFS+' LUFS　'+data.truePeak+' dBTP　'+data.elapsed+' 秒完成';
+  for(const [id,key,ext] of [['getWav','wav','.wav'],['getMp3','mp3','.mp3'],['getCredits','credits','-CREDITS.txt']]){
+    $(id).href=data[key];$(id).download=filename+ext;
+  }
+  result.src=data.wav;$('output').hidden=false;
+  state.textContent='已保存到本机。'+data.notes.join(' ').replaceAll('--bpm','原速 BPM');
+ }catch(e){
+  state.setAttribute('role','alert');
+  state.textContent=e.name==='TypeError'?'本机服务已关闭。请重新打开 library.cmd。':e.message;
+ }finally{
+  clearInterval(counter);busy=false;button.classList.remove('working');command();
+ }
+};
+filter();
+</script></body></html>

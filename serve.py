@@ -52,6 +52,8 @@ class StudioHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.valid_host(): return self.data(403,{"error":"host"})
         parts=urllib.parse.urlsplit(self.path)
+        if self.server.library and parts.path.startswith("/crate/"):
+            return self.server.library.get(self,parts.path)
         path=urllib.parse.unquote(parts.path).lstrip("/") or "index.html"
         if path=="edits/": path="edits/index.html"
         if path=="local-status":
@@ -61,6 +63,9 @@ class StudioHandler(BaseHTTPRequestHandler):
         dest=(SITE/path).resolve()
         if not dest.is_relative_to(SITE.resolve()) or dest.suffix not in MIME or not dest.is_file():
             return self.data(404,{})
+        return self.serve_file(dest,MIME[dest.suffix])
+
+    def serve_file(self,dest,content_type):
         end=total=dest.stat().st_size
         start=0
         request_range=self.headers.get("Range","")
@@ -74,7 +79,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Range",f"bytes */{total}")
                 self.end_headers()
                 return
-        self.begin(206 if request_range else 200,MIME[dest.suffix],end-start)
+        self.begin(206 if request_range else 200,content_type,end-start)
         self.send_header("Accept-Ranges","bytes")
         if request_range: self.send_header("Content-Range",f"bytes {start}-{end-1}/{total}")
         self.end_headers()
@@ -90,6 +95,8 @@ class StudioHandler(BaseHTTPRequestHandler):
         except (ConnectionResetError,BrokenPipeError,ConnectionAbortedError):pass
 
     def do_POST(self):
+        if self.server.library and self.path.startswith("/crate/"):
+            return self.server.library.post(self,gate)
         if self.path!="/local-isolate":return self.data(404,{})
         if (not self.valid_host() or self.headers.get("Origin")!="http://"+self.server.host_port
                 or not secrets.compare_digest(self.headers.get("X-Phasecrate",""),self.server.token)
@@ -119,8 +126,13 @@ class StudioHandler(BaseHTTPRequestHandler):
         finally:gate.release()
 
 
-def make_server(port):
+def make_server(port,library=False):
+    catalog=None
+    if library:
+        from studio.library_server import LocalLibrary
+        catalog=LocalLibrary()
     httpd=ThreadingHTTPServer(("127.0.0.1",port),StudioHandler)
+    httpd.library=catalog
     httpd.token=secrets.token_urlsafe(32)
     httpd.model=verified(WEIGHTS)
     httpd.host_port="127.0.0.1:"+str(httpd.server_port)
@@ -131,9 +143,13 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--port",type=int,default=0)
     p.add_argument("--no-browser",action="store_true")
+    p.add_argument("--library",action="store_true",help="打开私有曲库与本机试听导出")
     args=p.parse_args()
-    httpd=make_server(args.port)
-    url="http://"+httpd.host_port+"/"
+    try:
+        httpd=make_server(args.port,library=args.library)
+    except (OSError,ValueError) as error:
+        p.error(str(error))
+    url="http://"+httpd.host_port+(httpd.library.base if httpd.library else "/")
     print("Phasecrate  "+url+"   (Ctrl + C to close)",flush=True)
     if not args.no_browser:webbrowser.open(url)
     try:httpd.serve_forever()

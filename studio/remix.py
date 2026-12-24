@@ -107,10 +107,13 @@ def no_input(plan):
 def render(idea, *, source=None, kind="auto", bpm=None, start=None, cue=None, bars=None,
            shift=0, level=0, preview=False, high=False, stems=False, guide=None,
            backing=None, backing_bpm=None, progress=None, output_root=RENDERS,
-           version=None, sections="auto"):
+           version=None, sections="auto", preset=None):
     """Returns a compact receipt. Full analysis and decisions stay in the private result folder."""
     t0=time.perf_counter()
     plan=parse(idea,version)
+    if preset:
+        from .recall import apply_template
+        apply_template(plan,preset)
     if sections not in ("auto","one","two"): raise ValueError("请选择 one、two 或 auto。")
     specified=cue is not None or start is not None
     bars=plan["bars"] if bars is None else bars
@@ -129,14 +132,19 @@ def render(idea, *, source=None, kind="auto", bpm=None, start=None, cue=None, ba
         raise ValueError("素材起点应大于等于 0。")
     notes=[]
     if plan["defaultStyle"]: notes.append("未指定支持的风格，默认 Big Room。")
-    track=next(t for t in json.loads((SITE/"tracks.json").read_text(encoding="utf8")) if t["id"]==plan["backing"])
+    track=preset or next(t for t in json.loads((SITE/"tracks.json").read_text(encoding="utf8")) if t["id"]==plan["backing"])
     target=plan["bpm"]
     if backing:
         backing=Path(backing)
         music=read(backing,seconds=600)
         backing_info=tempo(music,target,backing_bpm)
         native=backing_info["bpm"]
+        if preset:
+            music*=np.float32(gain(-preset["stemOffsetDB"]))
         auto_cue=backing_info["phase"]+min(8,int(len(music)/RATE/(240/native)*.22))*240/native
+        if preset:
+            from .recall import entrance
+            auto_cue=entrance(preset,bars,native)
         if backing_info["confidence"]<.28 and not backing_bpm:
             notes.append("自选伴奏节拍置信度低，请用 --bed-bpm 校正。")
     else:
@@ -154,7 +162,10 @@ def render(idea, *, source=None, kind="auto", bpm=None, start=None, cue=None, ba
         raise ValueError("混入点不在伴奏内。")
     seconds=min(bars*240/target,len(music)/RATE-cue)
     # Decode an analysis window without loading long recordings in full.
-    material=read(path,seconds=max(150,seconds*1.5+10))
+    if start is None:
+        material=read(path,seconds=max(150,seconds*1.5+10))
+    else:
+        material=read(path,start=start,seconds=max(38,seconds*1.5+4))
     if len(material)<.45*RATE:
         if np.max(np.abs(material))<1e-5 or len(material)<RATE*.015:
             raise ValueError("音频过短或接近静音。")
@@ -207,11 +218,14 @@ def render(idea, *, source=None, kind="auto", bpm=None, start=None, cue=None, ba
     accomp=music
     placed=np.zeros_like(music)
     for part in parts:
+        if guide=="auto" and kind!="sample":
+            from .overlap import make_room
+            accomp=make_room(accomp,part.audio,part.cue-left)
         _,accomp,layer=mix_existing(accomp,part.audio,part.cue-left,raw=plan["raw"],level=level,
                                      bpm=target,vocal=kind!="sample",wet=plan["echo"],layers_only=True)
         placed+=layer
     mixed=edge_fade(accomp+placed,.0003,.076)
-    y=master(mixed,target=-10.6,peak=-1.35)
+    y=master(mixed,target=preset.get("target",-10.6) if preset else -10.6,peak=-1.35)
     stats=quality(y)
     if stats["clipFrames"] or stats["truePeakDB"]>-.95: raise ValueError("峰值校验失败，未保存。")
     if stats["longestSilence"]>3: notes.append("检测到长留白，请核听。")
@@ -221,7 +235,13 @@ def render(idea, *, source=None, kind="auto", bpm=None, start=None, cue=None, ba
     folder=Path(output_root)/(name+"-"+stamp)
     folder.mkdir(parents=True)
     wav=folder/("preview.wav" if preview else "mix.wav")
-    save_pair(wav,y,name,"Local edit")
+    encoded=save_pair(wav,y,name,"Local edit")
+    from .recall import copy_backing_credits
+    credit=preset
+    if not credit:
+        credit={"bed":backing.stem,"bedCredit":"自选伴奏　"+backing.stem+"。录音权属待核实。"} if backing else {
+            "bed":track["title"],"bedCredit":"伴奏　"+track["title"]+"（OpenAI Sound 生成的原创器乐）"}
+    copy_backing_credits(credit,path,wav,encoded,name)
     if stems:
         for i,part in enumerate(parts):
             file="source.wav" if not i else f"source-{i+1}.wav"
@@ -233,7 +253,7 @@ def render(idea, *, source=None, kind="auto", bpm=None, start=None, cue=None, ba
              "backingFile":backing.name if backing else track["master"],
              "kind":kind,"placements":edits,"start":edits[0]["start"],"originalCue":edits[0]["originalCue"],
              "cue":edits[0]["cue"],"bars":bars,"speed":round(speed,6),"semitones":shift,
-             "level":level,"analysis":base_info,"sourceKey":source_key,"backingKey":bed_key,
+             "level":level,"vocalSpace":guide=="auto" and kind!="sample","analysis":base_info,"sourceKey":source_key,"backingKey":bed_key,
              "quality":stats,"preview":preview,"notes":notes,
              "elapsed":round(time.perf_counter()-t0,2),"high":high}
     dump(folder/"edit.json",details)
