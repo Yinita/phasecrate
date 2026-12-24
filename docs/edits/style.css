@@ -140,3 +140,144 @@ h1{font-size:32px}.pack{font-size:11px;gap:4px;padding:8px}.identity{font-size:2
 .rights{color:#939aa0;border-top:1px solid var(--line);padding:16px 0 26px;font-size:12px;line-height:1.7}
 @media(max-width:825px){.credits{grid-column:1/-1}}
 @media(min-width:826px){article{grid-template-rows:auto auto auto auto}figure{grid-row:1/5}}
+
+/* Listening room */
+.sr-only{clip-path:inset(50%);width:1px;height:1px;overflow:hidden;position:absolute;white-space:nowrap}
+.filters,#sets,.utilities,#queue,.sources{display:flex;align-items:center}
+.filters{justify-content:space-between;gap:12px;margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+#sets{gap:7px}
+#sets button,#queue{border:1px solid #373a3c;border-radius:8px;min-height:37px;padding:0 14px;white-space:nowrap;font-size:13px;font-weight:600;color:#ccd0d2}
+#sets button span{font:12px var(--mono);opacity:.72}
+#sets [aria-pressed=true]{background:var(--white);border-color:var(--white);color:#121419}
+#sets button:hover,#queue:hover{border-color:var(--lime)}
+.utilities{gap:18px}
+#queue svg,.balance:has(:checked){color:var(--lime)}
+.balance{font-size:12px;white-space:nowrap}
+#queue[aria-pressed=true]{color:#101510;background:var(--lime)}
+#queue[aria-pressed=true] svg{color:#101510}
+#decks{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px}
+.club{grid-column:1/-1;width:100%}
+.sample{width:100%;grid-template-columns:106px minmax(0,1fr);padding:18px 20px 14px;gap:0 18px;grid-template-rows:auto auto auto auto}
+.sample figure{grid-row:1/2;aspect-ratio:1}
+.sample .cover-num{display:none}
+.sample .track{margin-top:5px;display:flex;gap:2px 10px;flex-direction:row;align-items:baseline}
+.sample h2{font-size:25px}
+.sample .artist{font-size:12px}
+.sample .note{font-size:13px;line-height:1.6;color:#b2b9bf;margin-top:6px;max-width:32em}
+.sample .genre{font-size:11px}
+.sample .progress,.sample .line,.sample .credits{grid-column:1/-1}
+.sample .progress{padding:11px 0 12px;gap:15px}
+.sample .play{width:44px;height:44px}
+.sample .play svg{width:21px;height:21px}
+.sample .wave{height:56px}
+.sample .length{min-width:41px}
+.sample .length .now{font-size:15px}
+.sample .capsule,.sample .share{height:33px;padding:0 9px;font-size:12px}
+.sample .cues{gap:6px}
+.sample .actions{gap:6px}
+.sample .line{gap:6px}
+.sample .feedback:not(:empty)+.share span{display:none}
+.sample .credits{margin-top:7px}
+.credits[open]{padding-top:3px}
+.sources{gap:9px 18px;flex-wrap:wrap;margin-top:8px}
+.sources a{text-decoration:underline;text-underline-offset:4px}
+article.linked{border-color:#929e72}
+article.playing{border-color:var(--lime)}
+figure{min-width:0;width:100%}
+.sample figure img{object-fit:cover}
+@media(min-width:1220px){
+  .sample{grid-template-columns:119px minmax(0,1fr);padding:20px 22px 13px;gap:0 20px}
+  .sample .track{margin-top:8px}
+  .sample h2{font-size:28px}
+  .sample .genre{font-size:12px}
+  .sample .note{margin-top:7px}
+  .sample .progress{padding:12px 0 14px}
+}
+@media(max-width:1120px){
+  .sample{padding:16px 16px 12px;gap:0 14px;grid-template-columns:96px minmax(0,1fr)}
+  .sample .capsule time,.sample .feedback{display:none}
+  .sample .note{font-size:12px}
+  .sample .share{padding:0 7px}
+  #sets button{padding:0 10px}
+  .utilities{gap:12px}
+}
+@media(max-width:925px){
+  #decks{gap:13px}
+  .sample{grid-template-columns:82px minmax(0,1fr);padding:14px;gap:0 12px}
+  .sample .share span{display:none}
+  .sample .genre{font-size:10px;letter-spacing:.08em}
+  .sample .artist{font-size:11px}
+  .sample h2{font-size:23px}
+  .sample .capsule{padding:0 7px}
+  .sample .track{margin-top:3px}
+  .sample .progress{gap:12px}
+  .sample .note{margin-top:4px}
+  #sets{gap:5px}
+  #sets button,#queue{font-size:12px;padding:0 9px;min-height:34px}
+  #sets button span{font-size:11px}
+}
+@media(max-width:825px){
+  #decks{grid-template-columns:100%;gap:15px}
+  .head{padding-top:22px;padding-bottom:17px}
+  .filters{align-items:flex-start;flex-wrap:wrap;margin-bottom:14px;padding-bottom:14px}
+  .utilities{margin-left:auto}
+  #sets button span{display:none}
+  .sample{grid-template-columns:102px minmax(0,1fr);gap:0 16px;padding:17px 18px 12px}
+  .sample .genre{font-size:11px}
+  .sample .track{margin-top:6px}
+  .sample h2{font-size:25px}
+  .sample .artist{font-size:12px}
+  .sample .note{font-size:13px;margin-top:6px}
+  .sample .share span,.sample .capsule time{display:inline}
+  .sample .capsule{padding:0 9px}
+}
+@media(max-width:660px){
+  #sets{width:100%;justify-content:space-between;gap:5px}
+  #sets button{flex:auto;padding:0 4px}
+  .filters{gap:10px;margin-bottom:13px;padding-bottom:12px}
+  .utilities{width:100%;justify-content:space-between}
+  #queue{background:transparent;min-height:28px;border:none;padding:0 1px;color:var(--lime)}
+  #queue[aria-pressed=true]{background:none;color:var(--white)}
+  #queue[aria-pressed=true] svg{color:var(--white)}
+  .balance:has(:checked){color:#c5c9ca}
+  .sample{padding:14px 14px 10px;grid-template-columns:87px minmax(0,1fr);gap:0 13px}
+  .sample .genre{font-size:10px;line-height:1.45}
+  .sample .track{margin-top:2px}
+  .sample h2{font-size:23px}
+  .sample .artist{font-size:11px}
+  .sample .note{font-size:12px;line-height:1.48;margin-top:4px}
+  .sample .wave{height:50px}
+  .sample .progress{padding:10px 0 11px}
+  .sample .line{padding-top:10px}
+  .sample .cues{gap:5px}
+  .sample .capsule,.sample .share{padding:0 7px}
+  .sample .credits{margin-top:6px}
+  .sample .capsule time{display:none}
+  .record{font-size:12px}
+}
+@media(max-width:485px){
+  .head{padding:20px 0 15px}
+  .head h1{font-size:clamp(30px,8.5vw,39px)}
+  .sample .share span{display:none}
+  .sample .actions{flex:none}
+  .sample .cues{flex:1 1 auto}
+  .sample .cues .capsule{padding:0 4px}
+  .sample .note{max-width:23em}
+  .sample .info{gap:0}
+  .pack{padding:8px;gap:4px}
+  .pack svg{width:13px}
+}
+@media(max-width:380px){
+  #sets button{font-size:11px;padding:0 3px}
+  .sample{grid-template-columns:70px minmax(0,1fr);gap:0 10px;padding:12px 12px 9px}
+  .sample .note{font-size:11px}
+  .sample h2{font-size:21px}
+  .sample .artist{font-size:10px}
+  .sample .track{gap:1px 7px}
+  .sample .progress{gap:10px}
+  .sample .share{padding:0 6px}
+  .sample .cues{gap:4px}
+  .sample .cues .capsule{font-size:11px;padding:0 3px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.club .artist{word-break:keep-all}

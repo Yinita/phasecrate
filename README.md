@@ -1,8 +1,20 @@
 # Phasecrate
 
-[在线混音台](https://yinita.github.io/phasecrate/) · [采样库](https://yinita.github.io/phasecrate/#library) · [1,140 个 WAV 整包](https://github.com/Yinita/phasecrate/releases/download/kit-01/Phasecrate-Kit-01.zip) · [母带下载](https://github.com/Yinita/phasecrate/releases/tag/kit-01)
+[成品试听](https://yinita.github.io/phasecrate/edits/) · [在线混音台](https://yinita.github.io/phasecrate/) · [采样库](https://yinita.github.io/phasecrate/#library) · [1,140 个 WAV 整包](https://github.com/Yinita/phasecrate/releases/download/kit-01/Phasecrate-Kit-01.zip) · [母带下载](https://github.com/Yinita/phasecrate/releases/tag/kit-01)
 
 用一句风格描述匹配伴奏，导入本地素材，试听对拍结果，导出 WAV。公开网页直接运行在浏览器里。本机版支持整曲人声分离、移调、缓存、分轨与批量导出。
+
+## 成品试听
+
+[纯钢琴](https://yinita.github.io/phasecrate/edits/?set=piano) · [人声小品](https://yinita.github.io/phasecrate/edits/?set=hall) · [电音样片](https://yinita.github.io/phasecrate/edits/?set=dance) · [长版混音](https://yinita.github.io/phasecrate/edits/?set=club)
+
+- 纯钢琴收录《盲选》夜曲、《四季与你》Ragtime、《她说》爵士钢琴和《回音如果》钢琴剪辑。
+- 人声小品收录《左手指月》室内乐和《月光河畔》Ragtime。舞曲样片涵盖《星辰大海》《四季与你》《时间折叠》《小云》。
+- [《盲选》Big Room](https://yinita.github.io/phasecrate/edits/?mix=halo&drop=2) 和 [《大展鸿图》Hard Techno](https://yinita.github.io/phasecrate/edits/?mix=kiln&drop=1) 各有两个长版，可在段落间对应切换。
+
+试听页面支持顺序播放、音量平衡、定位段落和复制单曲链接。非官方剪辑中的原词曲、录音和表演权益归各自权利人。[逐曲署名和版本说明](CREDITS.md) 也在播放器中列出。成品剪辑不计入下面的采样包。
+
+## 工作台伴奏
 
 | 伴奏 | 风格 | 速度 | 时长 | 第一次 / 第二次 Drop | 响度 / 真峰值 |
 | --- | --- | --- | --- | --- | --- |
@@ -11,7 +23,7 @@
 | [Foundry · 熔炉](docs/audio/foundry.mp3) | Raw Hard Techno | 156 BPM | 2:03 | 0:24.62 / 1:13.85 | −10.15 LUFS / −1.38 dBTP |
 | [Kiln · 炽窑](docs/audio/kiln.mp3) | Raw Hard Techno | 160 BPM | 2:12 | 0:24 / 1:24 | −10.20 LUFS / −1.38 dBTP |
 
-[《盲选》](https://yinita.github.io/phasecrate/?track=halo&preset=1) 和 [《大展鸿图》](https://yinita.github.io/phasecrate/?track=kiln&preset=1) 是待导入的混音工程名。四条伴奏由 Sound 原创，均不包含指定歌曲的旋律、录音或歌手人声。需要听得出原曲时，请使用自己有权处理的整曲或干声。网站和命令行不会按曲名联网抓歌。
+[《盲选》](https://yinita.github.io/phasecrate/?track=halo&preset=1) 和 [《大展鸿图》](https://yinita.github.io/phasecrate/?track=kiln&preset=1) 在工作台中是供自己导入素材的工程。四条伴奏由 Sound 原创，均不包含指定歌曲的旋律、录音或歌手人声。需要听得出原曲时，请使用自己有权处理的整曲或干声。网站和命令行不会按曲名联网抓歌。
 
 ## 30 秒试混
 
@@ -40,7 +52,7 @@ python dj.py demo all
 python dj.py batch --preview
 ```
 
-本机网页对 50 秒以上且文件名未标明干声的音频，默认勾选「先分离人声」。在更多参数里可以关闭。开启时，把选中的片段通过 127.0.0.1 传给本地人声分离模型。命令行会在 `.cache/stems` 保存分离结果供下次调参复用。本地网页的分离过程只使用内存。上述文件夹、人声原件、模型、导出及 Sound 的续作数据均不会发布到 Pages。
+本机网页对 50 秒以上且文件名未标明干声的音频，默认勾选「先分离人声」。在更多参数里可以关闭。开启时，把选中的片段通过 127.0.0.1 传给本地人声分离模型。命令行会在 `.cache/stems` 保存分离结果供下次调参复用。本地网页的分离过程只使用内存。工具不会把上述文件夹、人声原件、模型、导出或 Sound 的续作数据自动发布到 Pages。
 
 ## 一句话到成品
 
@@ -90,6 +102,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 python tests/screen.py
 python tests/browser_check.py
+python tests/edits_check.py
 python dj.py demo all
 python tests/listening_check.py
 python tests/batch_check.py

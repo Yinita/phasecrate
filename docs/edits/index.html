@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e0f10">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; object-src 'none'">
-<title>盲选 &amp; 大展鸿图 · Club Edits 01 · Phasecrate</title>
-<meta name="description" content="听黄霄雲《盲选》的两版 Big Room 和揽佬、AR 刘夫阳《大展鸿图》的两版 Hard Techno，切换版本对比两段 Drop。">
-<meta property="og:title" content="盲选 × 大展鸿图 · Club Edits 01">
-<meta property="og:description" content="两首歌，四版混音。Big Room / Raw Hard Techno">
-<meta property="og:image" content="https://yinita.github.io/phasecrate/art/halo.webp">
+<title>Phasecrate · 纯钢琴、古典与舞曲混音试听</title>
+<meta name="description" content="听《盲选》的钢琴夜曲、《四季与你》的 Ragtime、《她说》的爵士钢琴，以及人声和舞曲剪辑。每首附创作、取样版本及发行署名。">
+<meta property="og:title" content="Phasecrate · Style Studies 02">
+<meta property="og:description" content="纯钢琴、室内乐、Ragtime 和舞曲样片，另收录四版 Club Edits。">
+<meta property="og:image" content="https://yinita.github.io/phasecrate/art/vesper.webp">
 <link rel="icon" href="../art/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=2">
-<script defer src="edits.js?v=2"></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script defer src="catalogue.js?v=3"></script>
+<script defer src="edits.js?v=3"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true"><defs>
@@ -28,24 +29,32 @@
 <a class="identity" href="../" aria-label="返回 Phasecrate 工作台"><img src="../art/icon.svg" alt="">PHASECRATE</a>
 <div class="settings"><div class="label">在线试听</div><div class="level">
 <button type="button" id="mute" aria-label="静音"><svg aria-hidden="true"><use href="#volume-on"/></svg></button>
-<input type="range" id="volume" aria-label="播放音量" min="0" max="100" value="76"><output id="percent" for="volume">76%</output>
+<input type="range" id="volume" aria-label="播放音量" min="0" max="100" value="88"><output id="percent" for="volume">88%</output>
 </div></div>
 </div></header>
 <main class="wrap">
-<div class="head"><div class="copy"><h1>CLUB EDITS <span>01</span></h1><p class="subtitle">切换版本，接着听同一段</p></div>
+<div class="head"><div class="copy"><h1>STYLE STUDIES <span>02</span></h1><p class="subtitle">10 条新样片　/　4 版长混音</p></div>
 <a class="pack" href="../">混音工作台<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
-<section id="decks" aria-label="两首歌曲的主版与对照版"></section>
-<noscript>请启用 JavaScript 来播放此页面中的四个版本。</noscript>
-<footer><label class="option"><input type="checkbox" id="lead">点 Drop 时从前两小节开始</label>
+<div class="filters">
+<nav aria-label="选择曲目组" id="sets"></nav>
+<div class="utilities">
+<label class="option balance"><input type="checkbox" id="balance" checked>音量平衡</label>
+<button type="button" id="queue"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h18M2 12h9M2 19h9M16 11l6 4.5-6 4.5Z"/></svg><span>顺序播放</span></button>
+</div>
+</div>
+<section id="decks" aria-label="混音合辑"></section>
+<p class="sr-only" id="notice" role="status"></p>
+<noscript>请启用 JavaScript 来加载试听列表。</noscript>
+<footer><label class="option"><input type="checkbox" id="lead">提前两小节听过渡（自由速度提前 3 秒）</label>
 <p class="shortcuts"><code>Space</code> 播放或暂停　 <code>←</code> <code>→</code> 前后跳 5 秒</p>
 <span>MP3 320 kbps　·　48 kHz</span></footer>
-<p class="rights">非官方混音试听。原词曲、表演及录音权益归相应权利人。页面署名仅用于说明素材来源，不代表权利人授权或背书。</p>
+<p class="rights">非官方混音与剪辑。原词曲、表演及录音权益归各自权利人。署名仅说明素材来源，不代表已获发行授权或权利人背书。 ℗ 信息对应所列发行版本。视频发布者不一定持有录音权。</p>
 </main>
 <template id="deck">
 <article>
 <figure><img class="art" alt=""><span class="cover-num"></span></figure>
 <div class="info">
-<div><div class="genre"></div><div class="track"><h2></h2><span class="artist"></span></div></div>
+<div><div class="genre"></div><div class="track"><h2></h2><span class="artist"></span></div><p class="note"></p></div>
 <div class="switch" role="group" aria-label="混音版本"></div>
 </div>
 <div class="progress">
@@ -55,8 +64,8 @@
 </div>
 <div class="line">
 <div class="cues"><button class="capsule" type="button" data-top><svg aria-hidden="true"><use href="#start"/></svg>开头</button>
-<button class="capsule" type="button" data-drop="1"><i></i>Drop 1 <time></time></button>
-<button class="capsule" type="button" data-drop="2"><i></i>Drop 2 <time></time></button></div>
+<button class="capsule" type="button" data-drop="1"><i></i><span>Drop 1</span><time></time></button>
+<button class="capsule" type="button" data-drop="2"><i></i><span>Drop 2</span><time></time></button></div>
 <div class="actions">
 <span class="feedback" aria-live="polite"></span>
 <button class="share" type="button" aria-label="复制此版本链接" title="复制此版本链接"><svg aria-hidden="true"><use href="#link"/></svg><span>复制链接</span></button>
