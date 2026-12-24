@@ -84,6 +84,7 @@
           <button data-preset="prism">《盲选》<span>Big Room</span></button>
           <button data-preset="foundry">《大展鸿图》<span>Raw Techno</span></button>
           <small>需导入原曲素材</small>
+          <button type="button" id="newBrief" aria-haspopup="dialog"><svg><use href="#wave"/></svg>新伴奏简报</button>
         </div>
         <p id="ideaNote" role="status" hidden></p>
         <div class="editor">
@@ -124,8 +125,9 @@
           <label>入点微调（秒）<input type="number" id="nudge" min="-60" max="60" step="0.01" value="0"></label>
           <label>素材 BPM<input type="number" id="srcBpm" min="45" max="230" step="0.1" placeholder="保留原速"></label>
           <label>延迟回声 <span id="echoText">12%</span><input id="echo" type="range" min="0" max="40" step="1" value="12"></label>
-          <label class="toggle"><input type="checkbox" id="sync" checked>按 BPM 对拍</label>
-          <label class="toggle" id="localOnly" hidden><input type="checkbox" id="isolate">先分离人声</label>
+          <div class="toggles"><label class="toggle"><input type="checkbox" id="sync" checked>按 BPM 对拍</label>
+          <label class="toggle" id="quickOption" title="使用 MP3 伴奏快速导出完整 WAV，关闭后优先使用无损 FLAC"><input type="checkbox" id="quickExport">用 MP3 伴奏快速导出</label>
+          <label class="toggle" id="localOnly" hidden><input type="checkbox" id="isolate">先分离人声</label></div>
         </div>
         <div class="rack-foot">
           <small><svg><use href="#guard"/></svg><span id="privacy">音频只在当前设备处理。整曲提取人声请用<a href="#guide">本地版</a>。</span></small>
@@ -185,7 +187,7 @@
           <pre><code>python dj.py mix "《盲选》 Big Room" --preview
 python dj.py mix "《大展鸿图》 Hard Techno Raw" --stems
 python dj.py find "底鼓 失真"</code></pre>
-          <p>有自己的伴奏时用 <code>--bed</code> 指定文件。需要全新器乐时，<code>python dj.py brief "工业 Hard Techno 156 BPM"</code> 输出给 Sound 的精简参数。网站自身没有联网生成模型。</p>
+          <p>有自己的伴奏时用 <code>--bed</code> 指定文件。需要全新器乐时，点混音台的「新伴奏简报」，选风格和音色后复制到已连接 Sound 的会话。也可以通过 <code>python dj.py brief "工业 Hard Techno 156 BPM"</code> 输出给 Sound 的精简参数。网站自身没有联网生成模型。</p>
           <a href="https://github.com/Yinita/phasecrate#readme" class="secondary" target="_blank" rel="noopener">完整安装说明<svg><use href="#up-right"/></svg></a>
         </article>
         <article><h2>采样与快捷键</h2>
@@ -195,12 +197,32 @@ python dj.py find "底鼓 失真"</code></pre>
         </article>
         <article><h2>本机隐私与音质</h2>
           <p>公开网页只加载内置素材。你导入的文件保留在浏览器内存中，刷新后需重新选择。本地版启用人声分离时，音频仅传给这台电脑上的服务。导出音量独立于试听音量。</p>
-          <p>在线试听使用 MP3，导出优先加载无损伴奏。网页混音适合快速试音，精确移调、分轨、真峰值和响度检测请使用本地命令行。</p>
+          <p>在线试听使用 MP3，导出优先加载无损伴奏。网速较慢时，在更多参数里勾选「用 MP3 伴奏快速导出」，可直接复用在线试听音源，导出的 WAV 仍然是 48 kHz 立体声。网页混音适合快速试音，精确移调、分轨、真峰值和响度检测请使用本地命令行。</p>
         </article>
       </div>
     </section>
   </main>
   <footer class="wrap"><span>PHASECRATE <b>01</b></span><span>48 kHz　 /　STEREO　 /　WAV</span><a href="https://github.com/Yinita/phasecrate/blob/main/CREDITS.md" target="_blank" rel="noopener">素材来源 <svg><use href="#up-right"/></svg></a></footer>
+  <dialog id="briefDialog" aria-labelledby="briefTitle">
+    <div class="section-head">
+      <div><div class="eyebrow"><span></span>SOUND / BRIEF</div><h2 id="briefTitle">新伴奏简报</h2></div>
+      <button id="closeBrief" aria-label="关闭简报" class="icon"><svg><use href="#close"/></svg></button>
+    </div>
+    <p>把风格、速度和音色整理成一段原创器乐提示词。复制到已连接 Sound 的会话生成，拿到 WAV 后点「自选伴奏」导入。</p>
+    <div class="brief-controls controls">
+      <label>方向<select id="briefStyle"></select></label>
+      <label>目标 BPM<input id="briefTempo" type="number" min="85" max="200" step="0.1"></label>
+      <label>篇幅<select id="briefLength"><option value="0">完整编配</option><option value="32">短版 32 小节</option><option value="16">试听 16 小节</option></select></label>
+    </div>
+    <div class="brief-hints"><span>氛围与音色</span><span id="briefCount"></span></div>
+    <div id="palette" role="group" aria-label="氛围与音色"></div>
+    <div class="brief-hints"><span>Sound 参数</span><b id="briefDuration"></b></div>
+    <textarea readonly id="briefOutput" spellcheck="false" aria-label="生成请求参数"></textarea>
+    <div id="briefFooter">
+      <span id="briefInfo" role="status">本页不调用生成服务，不发送导入的素材。</span>
+      <button id="copyBrief" class="primary">复制提示词<svg><use href="#arrow"/></svg></button>
+    </div>
+  </dialog>
   <div id="toast" role="status" hidden></div>
   <audio id="deckAudio" preload="metadata"></audio>
   <audio id="bedAudio" preload="none"></audio>

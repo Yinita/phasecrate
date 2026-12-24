@@ -10,7 +10,11 @@ if not exist ".venv\Scripts\python.exe" (
   )
 )
 if "%~1"=="" (
-  ".venv\Scripts\python.exe" dj.py batch
+  if "%PHASECRATE_BATCH%"=="1" (
+    ".venv\Scripts\python.exe" dj.py batch
+  ) else (
+    ".venv\Scripts\python.exe" dj.py batch --listen
+  )
 ) else (
   ".venv\Scripts\python.exe" dj.py batch %*
 )

@@ -63,6 +63,7 @@ export function createEditor(items,onChange,onBedChange){
     clean()
     onBedChange(on)
     if(on){background=null;lastBed=null}
+    $('quickOption').hidden=on
     $('ideaNote').hidden=true
     readout()
     info()
@@ -120,7 +121,7 @@ export function createEditor(items,onChange,onBedChange){
     track=t
     readout()
     if(preserve){clean();return}
-    document.querySelectorAll(".templates button").forEach(b=>b.classList.remove("picked"))
+    document.querySelectorAll(".templates [data-preset]").forEach(b=>b.classList.remove("picked"))
     $('cue').innerHTML=[['lead1','Drop 1 前'],['lead2','Drop 2 前'],['drop1','Drop 1 起'],['drop2','Drop 2 起'],
         ['break','间奏起点'],['build','第一段渐强'],['intro','从头开始']].map(v=>'<option value="'+v[0]+'">'+v[1]+'</option>').join('')
     const raw=t.family==='raw'
@@ -336,8 +337,9 @@ export function createEditor(items,onChange,onBedChange){
         await isolate(pair)
       }
       if(id!==job)return
-      status(full?(t.audio?'正在导出本地混音 WAV…':'正在载入无损伴奏并导出立体声 WAV…'):'正在按混入位置生成试听…')
-      const music=t.audio||await getBed(t,full,id)
+      const lossless=full&&!$('quickExport').checked
+      status(full?(t.audio?'正在导出本地混音 WAV…':lossless?'正在载入无损伴奏并导出立体声 WAV…':'正在用 MP3 伴奏导出 WAV…'):'正在按混入位置生成试听…')
+      const music=t.audio||await getBed(t,lossless,id)
       if(id!==job)return
       const bed=channels(music,left,end-left)
       const r=await runWorker({type:'mix',bed,source:pair,params:p},[...pair,...bed].map(x=>x.buffer))
@@ -345,7 +347,8 @@ export function createEditor(items,onChange,onBedChange){
       const blob=new Blob([r.buffer],{type:'audio/wav'})
       if(full){
         download(blob,'Phasecrate-'+t.title+'-Edit.wav')
-        status('已导出 '+format(r.seconds)+' · 48 kHz 立体声 WAV，混入 '+r.mixed.toFixed(2)+' 秒。')
+        const label=t.audio?'本地伴奏':lastBed===t.id+'full'?'无损伴奏':'MP3 伴奏'
+        status('已导出 '+format(r.seconds)+' · 48 kHz 立体声 WAV，混入 '+r.mixed.toFixed(2)+' 秒 · '+label+'。')
       }else{
         $('result').hidden=false
         $('preview').src=URL.createObjectURL(blob)
@@ -382,6 +385,7 @@ export function createEditor(items,onChange,onBedChange){
   $('reset').onclick=()=>{
     select(track,true,true)
     $('isolate').checked=false
+    $('quickExport').checked=false
     $('srcBpm').value=source?.known??''
     $('sync').checked=!!source?.known
     $('startAt').value=source?.known?source.phase.toFixed(2):0
@@ -401,7 +405,7 @@ export function createEditor(items,onChange,onBedChange){
   for(const id of ['level','drive','echo','cue','bars','sync','srcBpm','startAt','nudge','isolate']){
     $(id).addEventListener('input',()=>{clean();measureParams();info();drawSource()})
   }
-  document.querySelectorAll('.templates button').forEach(button=>button.onclick=()=>{
+  document.querySelectorAll('.templates [data-preset]').forEach(button=>button.onclick=()=>{
     const big=button.dataset.preset==='prism'
     $('ideaText').value=big?'黄霄雲《盲选》 Big Room，空灵一点':'《大展鸿图》 Hard Techno，Raw 一点'
     $('idea').requestSubmit()

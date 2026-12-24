@@ -73,7 +73,7 @@ kbd{display:inline-flex;justify-content:center;min-width:21px;line-height:1.4;bo
   .deck .wave{height:51px}.meta{gap:9px}.rack{padding:20px 21px 0}
   .editor{grid-template-columns:1fr 1.15fr 155px;gap:24px}
   .controls{gap:16px}
-  #advanced{gap:16px;grid-template-columns:repeat(4,1fr) auto}
+  #advanced{gap:16px;grid-template-columns:repeat(4,1fr)}
   .crate{grid-template-columns:172px minmax(0,1fr);gap:18px}
   .tr{grid-template-columns:32px minmax(144px,1fr) minmax(104px,1fr) 60px 58px 99px;gap:13px;padding:12px 15px}
 }
@@ -111,7 +111,7 @@ kbd{display:inline-flex;justify-content:center;min-width:21px;line-height:1.4;bo
   .track-title{font-size:3.37vw}
   .deck .wave{height:38px}
   .deck-footer .clock,.links a{font-size:11px}
-  #advanced{grid-template-columns:1fr 1fr 1fr}
+  #advanced{grid-template-columns:1fr 1fr}
   .manual{grid-template-columns:1fr;gap:16px}
 }
 @media(max-width:720px){
@@ -225,4 +225,32 @@ kbd{display:inline-flex;justify-content:center;min-width:21px;line-height:1.4;bo
   #into b{font-size:10px}
   #customBed{gap:8px}
   .bed-name{gap:4px}
+}
+@media(max-width:575px){
+  #advanced .toggles{gap:9px 14px}
+  #advanced .toggles label{font-size:11px}
+}
+@media(max-width:744px){.templates{flex-wrap:wrap}.templates>span{display:none}.templates button span{display:none}}
+@media(max-width:575px){
+  .templates #newBrief{padding:0;gap:4px;font-size:11px}
+  #briefDialog{padding:18px}
+  #briefDialog h2{font-size:21px}
+  #briefDialog .brief-controls{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+  .brief-controls label:first-child{grid-column:1/-1}
+  #briefDialog .brief-controls label:last-child{grid-row:2;grid-column:1}
+  #briefDialog p{margin:8px 0 15px;font-size:12px}
+  #briefDialog select{padding:0 6px}
+  #palette{gap:6px}
+  #palette button{padding:6px 9px}
+  #briefOutput{height:132px;font-size:11px;padding:10px 12px}
+  #briefFooter{font-size:11px}
+  #copyBrief{font-size:13px;padding:0 12px;min-height:39px}
+}
+@media(max-width:400px){
+  .templates #newBrief svg{display:none}
+  .templates #newBrief{font-size:10px}
+  .templates button[data-preset]{font-size:11px;padding-inline:3px 6px}
+}
+@media(max-width:354px){
+  .templates small{display:none}
 }

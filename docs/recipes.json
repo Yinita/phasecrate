@@ -1,0 +1,335 @@
+{
+  "styles": [
+    {
+      "id": "big",
+      "label": "Big Room",
+      "bpm": 128,
+      "bars": 72,
+      "aliases": [
+        "bigroom",
+        "主舞台",
+        "大房间",
+        "大房",
+        "大屋",
+        "festival",
+        "音乐节",
+        "prism",
+        "halo"
+      ],
+      "sound": "Mainstage big room house, euphoric glass plucks, airy piano break, bold festival synth hook, punchy tuned kick"
+    },
+    {
+      "id": "hard",
+      "label": "Hard Techno",
+      "bpm": 156,
+      "bars": 80,
+      "aliases": [
+        "hardtechno",
+        "schranz",
+        "硬铁",
+        "硬派",
+        "工业",
+        "仓库",
+        "铁克诺",
+        "foundry",
+        "kiln"
+      ],
+      "sound": "Warehouse hard techno, relentless punchy kick, deep rolling rumble, hoover stabs and syncopated metal hats"
+    },
+    {
+      "id": "melodic",
+      "label": "Melodic Techno",
+      "bpm": 124,
+      "bars": 72,
+      "aliases": [
+        "melodictechno",
+        "旋律科技",
+        "旋律铁克诺",
+        "旋律techno"
+      ],
+      "sound": "Melodic techno with brooding analog bass, slow filter movements, widescreen synth arpeggios and spacious breaks"
+    },
+    {
+      "id": "tech",
+      "label": "Tech House",
+      "bpm": 127,
+      "bars": 72,
+      "aliases": [
+        "techhouse",
+        "科技浩室",
+        "科技舞曲"
+      ],
+      "sound": "Tech house, rubbery rolling bass, swung tops, cheeky dry percussion hook, tight offbeat stabs"
+    },
+    {
+      "id": "bass",
+      "label": "Bass House",
+      "bpm": 128,
+      "bars": 72,
+      "aliases": [
+        "basshouse",
+        "贝斯浩室",
+        "贝斯房子"
+      ],
+      "sound": "Bass house, elastic growling midbass hook, compact punchy kick, offbeat percussion, playful call and response"
+    },
+    {
+      "id": "progressive",
+      "label": "Progressive House",
+      "bpm": 126,
+      "bars": 72,
+      "aliases": [
+        "progressivehouse",
+        "progressive",
+        "前卫浩室",
+        "渐进浩室",
+        "渐进house",
+        "渐进式浩室"
+      ],
+      "sound": "Festival progressive house, open piano, uplifting supersaw swells, melodic hook, wide stereo detail above a tight low end"
+    },
+    {
+      "id": "trance",
+      "label": "Trance",
+      "bpm": 138,
+      "bars": 80,
+      "aliases": [
+        "upliftingtrance",
+        "出神舞曲",
+        "出神音乐",
+        "迷幻出神"
+      ],
+      "sound": "Uplifting trance with rolling bass, soaring layered leads and a long emotional string breakdown"
+    },
+    {
+      "id": "psy",
+      "label": "Psytrance",
+      "bpm": 145,
+      "bars": 80,
+      "aliases": [
+        "psytrance",
+        "psychedelictrance",
+        "迷幻舞曲",
+        "迷幻电音"
+      ],
+      "sound": "Psytrance, precise rolling bass, dry kick, spatial acid squelches, intricate evolving filter textures"
+    },
+    {
+      "id": "hardstyle",
+      "label": "Hardstyle",
+      "bpm": 152,
+      "bars": 88,
+      "aliases": [
+        "hardstyle",
+        "硬派舞曲",
+        "硬派风格"
+      ],
+      "sound": "Hardstyle, huge pitched distorted kick tails, aggressive screeches, anthemic bright lead counterweight"
+    },
+    {
+      "id": "garage",
+      "label": "UK Garage",
+      "bpm": 134,
+      "bars": 80,
+      "aliases": [
+        "ukgarage",
+        "ukg",
+        "2step",
+        "英式车库",
+        "英伦车库"
+      ],
+      "sound": "UK garage, swung two-step drums, shuffled hats, rounded sub pulses and warm chopped organ stabs"
+    },
+    {
+      "id": "dnb",
+      "label": "Drum & Bass",
+      "bpm": 174,
+      "bars": 96,
+      "aliases": [
+        "dnb",
+        "drumandbass",
+        "drumnbass",
+        "drumbass",
+        "鼓打贝斯",
+        "鼓与贝斯"
+      ],
+      "sound": "Fast drum and bass, crisp broken drums, wide reese bass, powerful snare, atmospheric melodic contrast"
+    },
+    {
+      "id": "dubstep",
+      "label": "Dubstep",
+      "bpm": 140,
+      "bars": 80,
+      "aliases": [
+        "dubstep",
+        "回响贝斯",
+        "回响重拍"
+      ],
+      "sound": "Half-time dubstep, deep panoramic tension, sharp snare, expressive modulated bass phrases, clean negative space"
+    }
+  ],
+  "moods": [
+    {
+      "label": "空灵",
+      "aliases": [
+        "空灵",
+        "空靈",
+        "ethereal",
+        "梦幻"
+      ],
+      "value": "ethereal space"
+    },
+    {
+      "label": "暗黑",
+      "aliases": [
+        "暗黑",
+        "黑暗",
+        "dark",
+        "阴暗"
+      ],
+      "value": "dark atmosphere"
+    },
+    {
+      "label": "Raw",
+      "aliases": [
+        "raw",
+        "粗糙",
+        "毛刺",
+        "狂暴",
+        "粗粝",
+        "脏",
+        "髒",
+        "凶",
+        "狠",
+        "硬核",
+        "工业",
+        "工業"
+      ],
+      "value": "savage saturated mids and rough clipped drums"
+    },
+    {
+      "label": "钢琴",
+      "aliases": [
+        "钢琴",
+        "鋼琴",
+        "piano"
+      ],
+      "value": "soft piano"
+    },
+    {
+      "label": "弦乐",
+      "aliases": [
+        "弦乐",
+        "弦樂",
+        "strings"
+      ],
+      "value": "wide strings"
+    },
+    {
+      "label": "中国风",
+      "aliases": [
+        "中国风",
+        "国风",
+        "中國風",
+        "古筝",
+        "琵琶"
+      ],
+      "value": "acoustic Chinese plucked strings"
+    },
+    {
+      "label": "铜锣",
+      "aliases": [
+        "锣",
+        "鑼",
+        "gong"
+      ],
+      "value": "resonant gong"
+    },
+    {
+      "label": "金属",
+      "aliases": [
+        "金属",
+        "metal",
+        "metallic"
+      ],
+      "value": "metallic impacts"
+    },
+    {
+      "label": "酸性",
+      "aliases": [
+        "酸",
+        "acid"
+      ],
+      "value": "acid filter movement"
+    },
+    {
+      "label": "伤感",
+      "aliases": [
+        "伤感",
+        "悲伤",
+        "忧伤",
+        "伤心",
+        "难过",
+        "sad"
+      ],
+      "value": "wistful"
+    },
+    {
+      "label": "温暖",
+      "aliases": [
+        "温暖",
+        "暖",
+        "warm"
+      ],
+      "value": "warm and intimate"
+    },
+    {
+      "label": "明亮",
+      "aliases": [
+        "明亮",
+        "bright",
+        "阳光"
+      ],
+      "value": "bright and buoyant"
+    },
+    {
+      "label": "史诗",
+      "aliases": [
+        "史诗",
+        "epic",
+        "电影感"
+      ],
+      "value": "cinematic scale"
+    },
+    {
+      "label": "竹木",
+      "aliases": [
+        "竹",
+        "木击",
+        "bamboo"
+      ],
+      "value": "dry bamboo taps"
+    },
+    {
+      "label": "海浪",
+      "aliases": [
+        "海浪",
+        "海边",
+        "大海",
+        "海洋",
+        "ocean"
+      ],
+      "value": "distant waves"
+    },
+    {
+      "label": "钟声",
+      "aliases": [
+        "钟",
+        "铃",
+        "bell"
+      ],
+      "value": "glassy bells"
+    }
+  ],
+  "close": "Tight mono sub, clean transients. DJ intro, tension lift, memorable drop, spacious break, more intense second drop with a varied response, tidy outro. No vocals or crowd."
+}

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
 
 from . import SITE, INBOX, AUDIO_EXT
 
@@ -92,28 +91,29 @@ def find_source(plan, folder=INBOX):
 
 
 def sound_brief(text):
-    """One compact Sound input for a new, independent instrumental. No source data or artist names."""
+    """Prepare a compact original-instrumental brief from an allowlist of terms."""
     plan=parse(text)
-    raw, style = plan["raw"], plan["backing"]
-    tempos = plan["bpm"]
-    bpm = f"{tempos:g}"
-    mood = []
-    for key,phrase in [("伤感","wistful"),("空灵","ethereal"),("黑暗","sinister"),
-                       ("温暖","warm"),("明亮","radiant"),("史诗","cinematic"),
-                       ("酸","acid"),("金属","metallic"),("中国风","acoustic plucked strings"),
-                       ("竹","short bamboo taps"),("海","distant waves"),("钟","glassy bells"),
-                       ("暗黑","ominous"),("锣","resonant gong"),("钢琴","soft piano")]:
-        if key in text: mood.append(phrase)
-    if style in ("prism","halo"):
-        palette="mainstage big room house, euphoric pluck motif, airy piano break, festival synth hook, punchy tuned kick"
-    else:
-        palette="warehouse hard techno, relentless punchy kick, deep rolling rumble, screeching hoover, sharp syncopated metal hats"
-    if style=="halo": palette+=", piano and strings with room for a singer"
-    if style=="kiln": palette+=", brutal distorted kick, dry struck wood, resonant brass gong"
-    if raw: palette+=", savage saturated mids, raw clipped drum texture"
-    tone=(", ".join(mood[:5])+". ") if mood else ""
-    bars={"prism":72,"halo":80,"foundry":80,"kiln":88}[style]
-    seconds=round(min(170, 240*bars/tempos),1)
-    return {"seconds":seconds,"caption":{"description":f"Original instrumental, {bpm} BPM locked 4/4. {palette}. {tone}"
-                "Clean club master with mono sub. DJ intro, tense lift, memorable drop, spacious break, "
-                "second harder drop with a changed answer, tidy drum outro. No voices or crowd."}}
+    data=json.loads((SITE/"recipes.json").read_text(encoding="utf8"))
+    clean=norm(re.sub("《[^》]*》","",text))
+    options=data["styles"]
+    # Prefer a specific genre over a more general substring.
+    def specificity(style):
+        return max((len(s) for s in style["aliases"] if s in clean),default=0)
+    style=max(options,key=specificity)
+    if not specificity(style):
+        ident="trance" if "trance" in clean else "hard" if plan["backing"] in ("foundry","kiln") else "big"
+        style=next(v for v in options if v["id"]==ident)
+    internal=style["id"] in ("big","hard")
+    fixed=bool(re.search(r"(?i)\d\s*bpm|bpm\s*\d",text))
+    alt=internal and plan["version"]=="B"
+    bpm=plan["bpm"] if fixed or internal else style["bpm"]
+    colors=[m["value"] for m in data["moods"] if any(a in clean for a in m["aliases"])
+            and (m["label"]!="Raw" or plan["raw"])]
+    if any(k in clean for k in ("清澈","干净","通透","清亮","clean")):
+        colors=[s for s in colors if s!=next(m["value"] for m in data["moods"] if m["label"]=="Raw")]
+    tone=(", ".join(colors[:5])+". ") if colors else ""
+    # Keep a whole phrase count when a custom slower speed approaches the duration limit.
+    bars=min(style["bars"]+(8 if alt else 0),int(179.95*bpm/240//8)*8)
+    seconds=int(2400*bars/bpm+.5)/10
+    description=f'Original instrumental, {bpm:g} BPM locked 4/4. {style["sound"]}. {tone}{data["close"]}'
+    return {"seconds":seconds,"caption":{"description":description}}

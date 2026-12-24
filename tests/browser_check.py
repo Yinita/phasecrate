@@ -12,6 +12,7 @@ from screen import chrome
 from serve import make_server
 from studio import CACHE, SITE, RATE
 from studio.dsp import quality, read
+from studio.brief import sound_brief
 
 
 def check(site,local=True):
@@ -71,6 +72,25 @@ def check(site,local=True):
         expect(el("#cue")).to_have_value("lead2")
         expect(el("#deck-foundry")).to_have_class("deck active")
         tests.append("presets")
+        # Brief generation is local and outputs only allowlisted musical terms.
+        click("#newBrief")
+        expect(el("#briefDialog")).to_be_visible()
+        expect(el("#briefStyle")).to_have_value("hard")
+        params=json.loads(el("#briefOutput").input_value())
+        assert "揽佬" not in str(params) and "因果" not in str(params)
+        assert params==sound_brief("揽佬的因果做 raw hard techno，第二个 Drop")
+        assert el("#briefStyle option").count()==12
+        el("#briefStyle").select_option("dnb")
+        expect(el("#briefTempo")).to_have_value("174")
+        el("#briefLength").select_option("16")
+        assert json.loads(el("#briefOutput").input_value())["seconds"]==22.1
+        el("#briefTempo").fill("500")
+        expect(el("#copyBrief")).to_be_disabled()
+        el("#briefTempo").fill("174")
+        expect(el("#copyBrief")).to_be_enabled()
+        page.keyboard.press("Escape")
+        expect(el("#briefDialog")).to_be_hidden()
+        tests.append("Sound brief")
         click("#demo")
         expect(el("#fileName")).to_contain_text("Into The Dark")
         click("#deck-foundry [data-version=kiln]")
@@ -85,7 +105,19 @@ def check(site,local=True):
         wait("!document.querySelector('#result').hidden && document.querySelector('#preview').currentTime>.1")
         click("#fine")
         screenshot("preview")
-        tests.append("preview")
+        # Reuse the MP3 that the preview loaded, before testing a FLAC-backed export.
+        urls=[]
+        page.on("request",lambda req:urls.append(req.url) if ".flac" in req.url else None)
+        el("#quickExport").check()
+        with page.expect_download(timeout=45000) as quick:
+            click("#export")
+        short=folder/("quick-local.wav" if local else "quick-live.wav")
+        quick.value.save_as(short)
+        assert abs(sf.info(short).duration-123.1)<.03
+        assert not urls
+        expect(el("#progress")).to_contain_text("MP3 伴奏")
+        el("#quickExport").uncheck()
+        tests.append("preview and quick export")
         click("#sourcePlay")
         wait("!document.querySelector('#srcAudio').paused && document.querySelector('#preview').paused")
         page.keyboard.press("Escape")
@@ -94,6 +126,8 @@ def check(site,local=True):
             click("#export")
         path=folder/("local.wav" if local else "live.wav")
         event.value.save_as(path)
+        expect(el("#progress")).to_contain_text("无损伴奏")
+        assert urls
         data,sr=sf.read(path,dtype="float32",always_2d=True)
         assert sr==RATE and abs(len(data)/RATE-123.1)<.03
         assert np.max(np.abs(data))<.88
@@ -229,6 +263,16 @@ def check(site,local=True):
         expect(el("#customBed")).to_be_hidden()
         expect(el("#deck-halo")).to_have_class("deck active")
         tests.append("custom backing handled on device")
+        el("#ideaText").fill("《测试曲》国风 钢琴 弦乐 Big Room 130 BPM")
+        click("#newBrief")
+        expect(el("#briefStyle")).to_have_value("big")
+        assert json.loads(el("#briefOutput").input_value())==sound_brief(el("#ideaText").input_value())
+        screenshot("brief")
+        for w in (320,390,750,1024,1440):
+            page.set_viewport_size({"width":w,"height":820})
+            assert el("#briefDialog").evaluate("el=>el.scrollWidth<=el.clientWidth+2")
+            if w==390:screenshot("brief-mobile")
+        click("#closeBrief")
         print(tests,js_errors,flush=True)
         assert not js_errors
         browser.close()

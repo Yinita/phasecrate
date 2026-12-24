@@ -20,7 +20,7 @@
 3. 自备伴奏时，点「自选伴奏」，再点伴奏波形或输入秒数确定人声入点，BPM 可以手动改。选择另一张唱片会切回内置曲库，本地伴奏可随时再选用。
 4. 点击「试听混音」，修改音量、入点、长度、失真度或延迟。点击「导出 WAV」输出整首 48 kHz 立体声文件。
 
-网页只加载内置资源。导入的片段留在浏览器内存，刷新页面即释放。收藏 ID 保存在本机浏览器。浏览器版使用波形相似叠加变速，在很短、强瞬态或速度差大的片段上可能听到处理痕迹。选整曲时会连同原伴奏一起播放，若要提取人声请用本地版。
+网页只加载内置资源。导入的片段留在浏览器内存，刷新页面即释放。收藏 ID 保存在本机浏览器。浏览器版使用波形相似叠加变速，在很短、强瞬态或速度差大的片段上可能听到处理痕迹。选整曲时会连同原伴奏一起播放，若要提取人声请用本地版。网页默认优先加载无损 FLAC 伴奏。网络慢时，可在更多参数里勾选「用 MP3 伴奏快速导出」，复用试听文件，成本是伴奏已经过有损编码。
 
 ## Windows 本地版
 
@@ -28,7 +28,7 @@
 
 1. 初次双击 [setup.cmd](setup.cmd)，安装依赖并单独下载约 64 MiB 的 Kim Vocal 2 人声分离模型。校验成功后可离线制作。
 2. 双击 [studio.cmd](studio.cmd) 打开仅监听本机的工作台。展开「更多参数」，可选「先分离人声」。关闭终端会停止本地服务。
-3. 或把文件放在 `inbox`，双击 [make.cmd](make.cmd)。按文件名识别「盲选」「大展鸿图」，有干声请在文件名带上「人声」「干声」或 `vocal`。同名多份时用 `--source` 指定。默认制作 A / B 两版，每个结果都保存在 `renders` 的新子目录。
+3. 或把文件放在 `inbox`，双击 [make.cmd](make.cmd)。按文件名识别「盲选」「大展鸿图」，有干声请在文件名带上「人声」「干声」或 `vocal`。同名多份时用 `--source` 指定。默认制作 A / B 两版，每个结果都保存在 `renders` 的新子目录。双击完成后打开本次对比试听页。`renders/Listen-*.html` 可以离线重听，保留它旁边的音频文件夹。
 
 ```powershell
 git clone https://github.com/Yinita/phasecrate.git
@@ -36,7 +36,7 @@ cd phasecrate
 .\setup.cmd
 .\.venv\Scripts\Activate.ps1
 python dj.py doctor
-python dj.py demo raw
+python dj.py demo all
 python dj.py batch --preview
 ```
 
@@ -46,6 +46,7 @@ python dj.py batch --preview
 
 ```powershell
 python dj.py plan "《盲选》 Big Room"
+python dj.py mix "Raw 160 BPM" --sample "Into The Dark" --preview
 python dj.py mix "《盲选》 Big Room" --preview
 python dj.py mix "《大展鸿图》 hard techno raw" --version both --stems
 python dj.py mix "《因果》 工业 hard techno 156 BPM" --source "inbox/我的干声.wav" --kind vocal --bpm 78 --bars 8
@@ -59,11 +60,21 @@ python dj.py mix "空灵 Big Room" --bed "inbox/我的伴奏.wav" --source "inbo
 - 速度或齐拍不准时，用 `--bpm` 指定原始速度、`--start` 指定素材起点、`--cue` 指定伴奏入点。时间单位都是秒。想让副歌落在第二次 Drop 前，可把 Prism 的入点设为 75，Foundry 设为 61.538，混入 8 小节。
 - 用 `--guide auto` 启用保守的调性匹配，或 `--shift -2` 手动移调。自动检测是估计值。说唱、清唱、鼓组、转调歌曲和现场录音请优先听感校准。
 - `--preview` 仅渲染混入段及前后过渡，`--high` 增加人声分离重叠与两次推理，`--stems` 另存 32 位浮点分轨。主输出为 24 位 WAV、VBR MP3 与 `edit.json`。
+- `--sample` 接受原始切片名称或采样 ID。`--source` 和 `--sample` 二选一。内置循环的速度与长度会自动带入。
 - 另有 `python dj.py inspect "inbox/片段.wav"` 和 `python dj.py find "底鼓 失真" --limit 4`。默认只返回摘要，无需把完整素材索引交给对话模型。
 
 ## 新伴奏与复用成本
 
-网页内置四首伴奏。要制作全新的器乐，运行 `python dj.py brief "空灵 钢琴 Big Room 128 BPM"` 获取一段简短的 Sound 参数，在已连接 Sound 的会话中生成。拿到 WAV 后可用 `--bed` 接入同一套混音流程。整曲创作需要 Sound，纯本地搜索、分析和混音不产生模型 token。
+网页内置四首伴奏，可加载自己的伴奏。纯本地搜索、对拍、分离、混音和母带无需语言模型。制作全新的原创器乐时，需要另行在连接 Sound 的会话中调用生成工具。网页和命令行不带生成 API 或密钥。
+
+1. 在网页点「新伴奏简报」，从 12 个方向中选风格，微调 BPM，选最多 5 种音色与情绪，点「复制提示词」。可先选 16 小节试听或 32 小节短版。命令行运行 `python dj.py brief "空灵 钢琴 Big Room 130 BPM"` 生成一条精简的 Sound 参数。参数只包含音色、速度、氛围和段落描述，不向模型发送歌手名、曲名或音频。
+2. 在已连接 Sound 的会话中使用这组参数，保留 WAV 和配套续作数据。制作新曲的助手可直接参考[制作速查](AGENTS.md)。
+3. 用 `python dj.py finish "inbox/新伴奏.wav" "Big Room"` 输出 24 位 WAV、MP3 和 master.json。它只处理已有录音，不改变原速或长度。加 `--clean` 可关闭风格化均衡和失真。
+4. 再做人声混音时，使用未做最终响度处理的伴奏，避免重复限制峰值。点网页「自选伴奏」，或用 `--bed` 和 `--bed-bpm` 直接接入原始 WAV。
+
+简报支持 Big Room、Hard Techno、Melodic Techno、Tech House、Bass House、Progressive House、Trance、Psytrance、Hardstyle、UK Garage、Drum & Bass 和 Dubstep。风格匹配和混音台的四首内置录音覆盖前两种。其余方向可用简报制作新伴奏后导入。
+
+采样、条目检索和片段混音都是确定性的本地处理。自动入点、节拍和调性是估算结果。演唱中的抢拍、弱起、自由速度或分离残留可能需要手动校正。
 
 ## 采样包
 
@@ -79,6 +90,9 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 python tests/screen.py
 python tests/browser_check.py
+python dj.py demo all
+python tests/listening_check.py
+python tests/batch_check.py
 ```
 
 浏览器回归测试使用本机 Chrome 或 Edge，可设置 `CHROME` 指向浏览器。通过 uv 创建的环境也可用 `uv pip install -r requirements-dev.txt`。静态网页只依赖 `docs` 目录，无需构建。素材制作脚本 `studio/backings.py` 与 `studio/crate.py` 用于维护者处理未公开的原始录音。日常混音、审计和网站运行均可直接使用仓库内的导出素材。
