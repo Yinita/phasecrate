@@ -6,7 +6,7 @@ export const format = sec => {
   sec=Math.max(0,Math.floor(sec||0))
   return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')
 }
-const media=['deckAudio','preview','srcAudio','sampleAudio'].map($)
+const media=['deckAudio','bedAudio','preview','srcAudio','sampleAudio'].map($)
 let toastTimer
 export function notice(message,error=false){
   const t=$('toast')
@@ -199,7 +199,7 @@ export function decks(tracks,choose) {
   return {repaint,toggle,select(t){
     for(const row of tracks){
       const p=$('deck-'+row.id)
-      if(row.family===t.family)p.hidden=row!==t
+      if(t&&row.family===t.family)p.hidden=row!==t
       p.classList.toggle('active',row===t)
       const b=p.querySelector('.choose')
       b.setAttribute('aria-pressed',String(row===t))

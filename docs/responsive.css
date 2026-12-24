@@ -203,3 +203,26 @@ kbd{display:inline-flex;justify-content:center;min-width:21px;line-height:1.4;bo
   .deck-footer .clock{font-size:10px}.links a{font-size:11px}
   .links svg{display:none}
 }
+@media(max-width:900px){
+  #customBed{grid-template-columns:minmax(0,1fr) auto;gap:10px 20px}
+  .bed-buttons{grid-row:1;grid-column:2;justify-self:end}
+  #bedWave{grid-row:2;grid-column:1}
+  #customBed label{grid-row:2;grid-column:2}
+}
+@media(max-width:575px){
+  #bedChoice{gap:10px}
+  #pickBed{padding-left:10px;white-space:nowrap;font-size:11px;gap:4px}
+  #into{font-size:0;gap:0}
+  #into b{font-size:11px}
+  #customBed{padding:10px;gap:10px;margin-top:14px}
+  #customBed label{font-size:10px;gap:4px}
+  #customBed input{font-size:12px;width:60px}
+}
+@media(max-width:365px){
+  #pickBed svg{display:none}
+  #pickBed{padding-left:6px;font-size:10px}
+  #bedChoice{gap:6px}
+  #into b{font-size:10px}
+  #customBed{gap:8px}
+  .bed-name{gap:4px}
+}

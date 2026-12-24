@@ -60,7 +60,20 @@
       <div class="rack" id="mixdesk">
         <div class="section-head">
           <h2><svg><use href="#mix"/></svg>快速混音</h2>
-          <span id="into" class="readout"></span>
+          <div id="bedChoice"><span id="into" class="readout"></span>
+            <button id="pickBed" class="plain"><svg><use href="#folder"/></svg>自选伴奏</button>
+            <input id="bedFile" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
+          </div>
+        </div>
+        <div id="customBed" hidden>
+          <div class="bed-name"><button class="icon" id="playBed" aria-label="播放本地伴奏"><svg><use href="#play"/></svg></button>
+            <div><b id="bedTitle"></b><small id="bedDetails"></small></div>
+          </div>
+          <div id="bedWave" class="mini-seek" aria-label="本地伴奏混入点" role="slider" tabindex="0" aria-valuemin="0" aria-valuenow="0" aria-valuemax="1"><canvas></canvas><i></i></div>
+          <label>伴奏 BPM<input type="number" min="45" max="230" step="0.1" id="bedBpm"></label>
+          <div class="bed-buttons"><button class="choose" id="useBed" aria-pressed="false">选用</button>
+            <button class="icon" id="removeBed" aria-label="移除本地伴奏"><svg><use href="#close"/></svg></button>
+          </div>
         </div>
         <form id="idea" class="idea">
           <svg><use href="#wave"/></svg>
@@ -94,7 +107,8 @@
             </div>
           </div>
           <div class="controls">
-            <label>混入位置 <select id="cue" aria-label="混入位置"></select></label>
+            <label id="cueLabel">混入位置 <select id="cue" aria-label="混入位置"></select></label>
+            <label id="ownCue" hidden>伴奏入点（秒）<input type="number" id="bedAt" min="0" value="0" step=".01"></label>
             <label>混入长度<select id="bars" aria-label="混入长度"><option value="2">2 小节</option><option value="4">4 小节</option><option value="8">8 小节</option><option value="16" selected>16 小节</option><option value="32">32 小节</option><option value="0">整个片段</option></select></label>
             <label class="slider"><span>片段音量 <output id="levelText">0 dB</output></span><input id="level" type="range" min="-18" max="9" value="0" step="0.5"></label>
             <label class="slider"><span>失真度 <output id="driveText">0%</output></span><input id="drive" type="range" min="0" max="100" step="1" value="0"></label>
@@ -160,7 +174,7 @@
       <div class="manual">
         <article><h2>从一段声音开始</h2>
           <ol><li>在混音台选择 <b>Big Room</b> 或 <b>Raw Hard Techno</b>。点 A / B 切换同一风格的两首编配，保留所选素材和混音参数。点击波形可以跳播，点 Drop 从爆发段前一小节开始听。</li>
-          <li>导入已获授权的干声或片段，也可以先试用内置口白。输入想法会匹配伴奏和音色参数，歌名只用于标识素材。</li>
+          <li>导入已获授权的干声或片段，也可以先试用内置口白。输入想法会匹配伴奏和音色参数，歌名只用于标识素材。也可点「自选伴奏」载入本机伴奏，点击它的波形设置混入点。选择内置伴奏或重新匹配风格会切换回曲库，可点「选用」切回本机伴奏。</li>
           <li>选择混入位置、长度及音量。导入长音频后会按中频活动和音量给出最多三个起点建议，可以点时间切换，也可以直接点波形设起点。展开更多参数来手动校准 BPM 和入点。勾选对拍后按半速或倍速中最合适的比例变速，短句建议保留原速。</li>
           <li>先试听，再导出完整的 48 kHz 立体声 WAV。短片段只播放一次，超过所选长度的音频会在末尾淡出。</li></ol>
           <p>Big Room 可选铜管主音的 Prism 或钢琴弦乐的 Halo。Raw Hard Techno 可选金属切分的 Foundry 或重失真与铜锣的 Kiln。这四首都是原创器乐伴奏。《盲选》和《大展鸿图》是待导入的工程示例。本站不含这两首原曲、人声或其混音。</p>
@@ -189,6 +203,7 @@ python dj.py find "底鼓 失真"</code></pre>
   <footer class="wrap"><span>PHASECRATE <b>01</b></span><span>48 kHz　 /　STEREO　 /　WAV</span><a href="https://github.com/Yinita/phasecrate/blob/main/CREDITS.md" target="_blank" rel="noopener">素材来源 <svg><use href="#up-right"/></svg></a></footer>
   <div id="toast" role="status" hidden></div>
   <audio id="deckAudio" preload="metadata"></audio>
+  <audio id="bedAudio" preload="none"></audio>
   <audio id="sampleAudio" preload="none"></audio>
   <audio id="srcAudio" preload="none"></audio>
   <noscript>请启用 JavaScript 以使用播放器，或<a href="https://github.com/Yinita/phasecrate/releases/tag/kit-01">直接下载音频</a>。</noscript>

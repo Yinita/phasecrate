@@ -1,5 +1,7 @@
 import {$,icon,notice,play,setButton,release,draw,seekKeys,ratioAt,fillRange,stopAll,download,clamp,format,fetchOk} from './player.js'
 
+import {customBed} from './private-bed.js'
+
 function runWorker(data,transfer){
   return new Promise((resolve,reject)=>{
     const w=new Worker(new URL('./audio-worker.js',import.meta.url))
@@ -33,11 +35,46 @@ function measureParams() {
   }
 }
 
-export function createEditor(items,onChange){
+export function createEditor(items,onChange,onBedChange){
   const audio=new OfflineAudioContext(2,1,48000)
   const clip=$('srcAudio')
   let track,source=null,wave=null,loading=0,job=0,background=null,lastBed=null
   let local=false,token=null,busy=false
+  const own=customBed({analyse:analyseBed,changed:ownChanged,busy:()=>busy,lock:buttonLock,status})
+  function active(){return own.current()||track}
+  function readout(){
+    const t=active()
+    $('into').replaceChildren()
+    const text=document.createElement('b')
+    text.textContent=(t.audio?'本地':t.title)+' / '+(t.bpm||'—')+' BPM'
+    $('into').append('当前伴奏 ',text)
+  }
+  async function analyseBed(file){
+    const decoded=await readFile(audio,file)
+    if(decoded.duration>600)throw Error('浏览器支持 10 分钟内的伴奏。长文件请用命令行。')
+    const pcm=mono(decoded)
+    const res=await runWorker({type:'analyze',pcm,sr:decoded.sampleRate,target:track.bpm,bars:0},[pcm.buffer])
+    const confident=!!res.bpm&&res.confidence>30
+    const bpm=confident?res.bpm:track.bpm
+    const start=confident?res.phase+Math.min(8,Math.floor(decoded.duration*bpm/240*.2))*240/bpm:0
+    return {audio:decoded,wave:res.wave,bpm,confident,start}
+  }
+  function ownChanged(on){
+    clean()
+    onBedChange(on)
+    if(on){background=null;lastBed=null}
+    $('ideaNote').hidden=true
+    readout()
+    info()
+  }
+  function mono(decoded){
+    const pcm=decoded.getChannelData(0).slice()
+    if(decoded.numberOfChannels>1){
+      const right=decoded.getChannelData(1)
+      for(let i=0;i<pcm.length;i++)pcm[i]=.6*pcm[i]+.4*right[i]
+    }
+    return pcm
+  }
   if(['127.0.0.1','localhost'].includes(location.hostname)){
     fetch('local-status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(r=>{
       if(r?.separation && r.token) {
@@ -55,6 +92,7 @@ export function createEditor(items,onChange){
     if(!busy)$('progress').hidden=true
   }
   function drawSource(){
+    own.drawBed()
     if(!source)return
     const pos=Number($('startAt').value)/source.audio.duration
     draw($('sourceWave').querySelector('canvas'),wave,'#a7de5b',pos,'#69757e',2)
@@ -72,14 +110,15 @@ export function createEditor(items,onChange){
   function buttonLock(lock){
     busy=lock
     $('export').disabled=$('render').disabled=lock
-    $('demo').disabled=lock
+    $('demo').disabled=$('pickBed').disabled=$('loadFile').disabled=lock
   }
-  function select(t,force=false){
+  function select(t,force=false,preserveBed=false){
+    if(own.current()&&!preserveBed)own.select(false)
     if(t===track&&!force)return
     const preserve=!force && t.family===track?.family
     if(t!==track){background=null;lastBed=null}
     track=t
-    $('into').innerHTML='当前伴奏 <b>'+t.title+' / '+t.bpm+' BPM</b>'
+    readout()
     if(preserve){clean();return}
     document.querySelectorAll(".templates button").forEach(b=>b.classList.remove("picked"))
     $('cue').innerHTML=[['lead1','Drop 1 前'],['lead2','Drop 2 前'],['drop1','Drop 1 起'],['drop2','Drop 2 起'],
@@ -97,12 +136,12 @@ export function createEditor(items,onChange){
     if(!source)return
     const bpm=Number($('srcBpm').value)
     $('sourceInfo').textContent=source.audio.duration.toFixed(2)+' s · '+
-      (bpm>0&&$('sync').checked ? bpm+' BPM → '+track.bpm : '保留原速')+' · 从 '+Number($('startAt').value).toFixed(2)+' s 开始'
+      (bpm>0&&$('sync').checked ? bpm+' BPM → '+(active().bpm||'—') : '保留原速')+' · 从 '+Number($('startAt').value).toFixed(2)+' s 开始'
   }
   async function loadFile(file,label,libEntry=null){
     if(!file || busy)return
     if(file.size>160*1024*1024){notice('文件超过 160 MB，请用本地命令行处理。',true);return}
-    if(!libEntry&&!$('ideaText').value.trim()){
+    if(!libEntry&&!own.current()&&!$('ideaText').value.trim()){
       const name=file.name||''
       const key=/盲[选選]|mangxuan/i.test(name)?'prism':/大展[鸿宏鴻][图圖]|dazhanhongtu/i.test(name)?'foundry':''
       if(key) {
@@ -121,13 +160,9 @@ export function createEditor(items,onChange){
       const decoded=await readFile(audio,file)
       if(decoded.duration>600)throw Error('浏览器支持 10 分钟内的录音。长文件请用本地版。')
       if(decoded.duration<.015)throw Error('片段短于 15 毫秒。')
-      const pcm=decoded.getChannelData(0).slice()
-      if(decoded.numberOfChannels>1){
-        const right=decoded.getChannelData(1)
-        for(let i=0;i<pcm.length;i++)pcm[i]=.6*pcm[i]+.4*right[i]
-      }
+      const pcm=mono(decoded)
       const bars=libEntry?0:Number($('bars').value)
-      const res=await runWorker({type:'analyze',pcm,sr:decoded.sampleRate,target:track.bpm,bars},[pcm.buffer])
+      const res=await runWorker({type:'analyze',pcm,sr:decoded.sampleRate,target:active().bpm||track.bpm,bars},[pcm.buffer])
       if(seq!==loading)return
       wave=res.wave
       const known=libEntry?.bpm||(!libEntry&&res.bpm&&res.confidence>30?res.bpm:null)
@@ -216,17 +251,17 @@ export function createEditor(items,onChange){
     status('',false)
   }
   function position(p){
-    const cue=$('cue').value, marker=name=>track.markers.find(m=>m.label===name).sec
+    const t=active(),cue=t.audio?'local':$('cue').value, marker=name=>t.markers.find(m=>m.label===name).sec
     const endAligned=cue==='lead1'||cue==='lead2'
-    const at=({lead1:marker('Drop 1'),lead2:marker('Drop 2'),drop1:marker('Drop 1'),
+    const at=t.audio?t.start:({lead1:marker('Drop 1'),lead2:marker('Drop 2'),drop1:marker('Drop 1'),
       drop2:marker('Drop 2'),break:marker('Break'),build:marker('Build'),intro:0})[cue]
     const rate=p.srcBpm&&p.sync?p.bpm/[p.srcBpm,p.srcBpm*2,p.srcBpm/2].filter(k=>k>=45&&k<=230)
                        .sort((a,b)=>Math.abs(Math.log2(a/p.bpm))-Math.abs(Math.log2(b/p.bpm)))[0]:1
-    const length=Math.min((source.audio.duration-p.start)/rate,p.bars?240*p.bars/track.bpm:Infinity)
+    const length=Math.min((source.audio.duration-p.start)/rate,p.bars?240*p.bars/p.bpm:Infinity)
     if(!Number.isFinite(rate)||!Number.isFinite(length)||length<=0)throw Error('检查起点和 BPM 参数。')
     const amount=endAligned?Math.min(8*240/p.bpm,length+(length<4?.13:0)):0
     let start=Math.max(0,at-amount)+Number($('nudge').value)
-    if(!Number.isFinite(start)||start<0||start>=track.stats.seconds-.025)throw Error('混入点超出伴奏范围。')
+    if(!Number.isFinite(start)||start<0||start>=t.stats.seconds-.025)throw Error('混入点超出伴奏范围。')
     return {start,rate,length}
   }
   async function backingFile(url,label,id){
@@ -279,13 +314,15 @@ export function createEditor(items,onChange){
     if(busy)return
     if(!source){notice('先导入一段声音，或点「试用内置口白」。');$('loadFile').focus();return}
     stopAll();clean()
+    $('toast').hidden=true
     const id=job
-    const t=track
+    const t=active()
     buttonLock(true)
     try{
       const p={bpm:t.bpm,sync:$('sync').checked,srcBpm:Number($('srcBpm').value),
         level:Number($('level').value),start:Number($('startAt').value),drive:Number($('drive').value),
         bars:Number($('bars').value),echo:Number($('echo').value)/100}
+      if(!Number.isFinite(t.bpm)||t.bpm<45||t.bpm>230)throw Error('请将伴奏 BPM 设为 45 到 230。')
       if(p.srcBpm&&(p.srcBpm<45||p.srcBpm>230))throw Error('素材 BPM 需在 45 到 230 之间。')
       if(!Number.isFinite(p.start)||p.start<0||p.start>=source.audio.duration)throw Error('请检查素材起点。')
       const placement=position(p)
@@ -299,8 +336,8 @@ export function createEditor(items,onChange){
         await isolate(pair)
       }
       if(id!==job)return
-      status(full?'正在载入无损伴奏并导出立体声 WAV…':'正在按混入位置生成试听…')
-      const music=await getBed(t,full,id)
+      status(full?(t.audio?'正在导出本地混音 WAV…':'正在载入无损伴奏并导出立体声 WAV…'):'正在按混入位置生成试听…')
+      const music=t.audio||await getBed(t,full,id)
       if(id!==job)return
       const bed=channels(music,left,end-left)
       const r=await runWorker({type:'mix',bed,source:pair,params:p},[...pair,...bed].map(x=>x.buffer))
@@ -343,7 +380,7 @@ export function createEditor(items,onChange){
   }
   $('hideResult').onclick=clean
   $('reset').onclick=()=>{
-    select(track,true)
+    select(track,true,true)
     $('isolate').checked=false
     $('srcBpm').value=source?.known??''
     $('sync').checked=!!source?.known
@@ -406,5 +443,5 @@ export function createEditor(items,onChange){
     $('ideaNote').textContent=matchNote+bpmNote+(source?'当前素材为 '+source.orig+'。':'请导入'+hint+'的干声或片段。')
     $('ideaNote').hidden=false
   }
-  return {select(t,force){select(t,force);info()},use,drawSource}
+  return {select(t,force){select(t,force);info()},use,drawSource,toggleBed:own.toggle}
 }

@@ -17,7 +17,8 @@ async function init(){
     if(changed)library.picks(t.id)
   }
   const desk=decks(tracks,choose)
-  const editor=createEditor(items,(key,force)=>choose(tracks.find(t=>t.id===key),force))
+  const editor=createEditor(items,(key,force)=>choose(tracks.find(t=>t.id===key),force),
+    own=>desk.select(own?null:active))
   const library=buildLibrary(items,editor.use)
   const title={studio:'混音台',library:'采样库',guide:'使用指南'}
   function paint(){
@@ -55,7 +56,7 @@ async function init(){
       if(playing)playing.pause()
       else if(view==='library')library.toggle()
       else if(view==='studio'&&!$('result').hidden)play($('preview'))
-      else if(view==='studio')desk.toggle(active)
+      else if(view==='studio'&&!editor.toggleBed())desk.toggle(active)
     }
   })
   $('load').hidden=true

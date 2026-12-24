@@ -126,7 +126,7 @@ input[type=range]:hover::-webkit-slider-thumb{background:var(--lime)}
 #suggestions button:hover,#suggestions button[aria-pressed=true]{color:var(--lime);background:#252f1c;border-color:#485839}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;align-content:start}
 .controls label,#advanced label{display:flex;flex-direction:column;gap:7px;font-size:12px;color:#b5bcc2;min-width:0}
-.controls select,.filters select,#advanced input[type=number]{width:100%;border-radius:6px;background:#202326;color:#e4e8ea;border:1px solid #383d42;min-height:37px;padding:0 11px;font-size:13px;min-width:0}
+.controls select,.filters select,#customBed input,.controls input[type=number],#advanced input[type=number]{width:100%;border-radius:6px;background:#202326;color:#e4e8ea;border:1px solid #383d42;min-height:37px;padding:0 11px;font-size:13px;min-width:0}
 select{cursor:pointer}
 select:hover,input[type=number]:hover{border-color:#616970}
 .slider span{display:flex;align-items:center;justify-content:space-between}
@@ -174,3 +174,20 @@ footer b{font-weight:500;color:#d8dadc}
 footer a{font:12px var(--type)}
 #toast{position:fixed;z-index:10;max-width:min(500px,90vw);width:max-content;bottom:28px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:7px;background:#eaf0e9;color:#141717;box-shadow:0 8px 36px #0007;font-size:14px}
 #toast.error{background:#ffc2b8;color:#461710}
+#bedChoice,.bed-name,.bed-buttons,#pickBed{display:flex;align-items:center;gap:10px;min-width:0}
+#bedChoice{gap:16px}
+#pickBed{gap:6px;padding-left:15px;border-left:1px solid #3c4246;color:#b9c1c9}
+#pickBed:hover{color:var(--lime)}
+#pickBed svg{width:15px;height:15px}
+#customBed{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) 128px auto;gap:22px;padding:12px 15px;border-radius:8px;background:#151718;border:1px solid var(--line);margin-top:18px}
+#customBed.active{border-color:#668143}
+#customBed label{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#aeb5bc;font-size:12px}
+#customBed input{width:70px;min-height:32px;flex:1;padding:0 5px}
+.bed-name div{min-width:0}
+.bed-name b,.bed-name small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bed-name b{font-size:13px}
+.bed-name small{color:var(--soft);margin-top:3px;font-size:11px}
+.bed-name button,.bed-buttons .icon{flex-shrink:0;width:26px;height:30px}
+#customBed .mini-seek{margin:0;height:35px}
+#customBed .choose{min-width:54px}
+#customBed .choose:hover{color:var(--lime)}

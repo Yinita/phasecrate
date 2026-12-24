@@ -188,6 +188,47 @@ def check(site,local=True):
         if local and not el("#localOnly").is_hidden():expect(el("#isolate")).to_be_checked()
         click("#clearSource")
         tests.append("deep link and suggested offsets")
+        # Both files are known public fixtures, selected locally. The browser must
+        # never send either of the user-selected inputs to a remote endpoint.
+        outgoing=[]
+        page.on("request",lambda req:outgoing.append(req.url) if req.method not in ("GET","HEAD") else None)
+        el("#bedFile").set_input_files(str(SITE/"audio/prism.mp3"))
+        expect(el("#customBed")).to_have_class("active")
+        expect(el("#bedBpm")).to_have_value("128")
+        expect(el("#ownCue")).to_be_visible()
+        expect(el("#into")).to_contain_text("本地 / 128 BPM")
+        click("#bedWave")
+        assert 67<abs(float(el("#bedAt").input_value()))<68
+        click("#playBed")
+        wait("!document.getElementById('bedAudio').paused && document.getElementById('bedAudio').currentTime>64")
+        page.keyboard.press("Escape")
+        click("#demo")
+        expect(el("#fileName")).to_contain_text("Close Your Eyes")
+        el("#bedAt").fill("27.5")
+        click("#render")
+        wait("!document.querySelector('#result').hidden && document.querySelector('#preview').currentTime>.1")
+        expect(el("#progress")).to_contain_text("27.50")
+        screenshot("own-mobile")
+        for w in (320,375,430,768,910,1000,1440):
+            page.set_viewport_size({"width":w,"height":850})
+            assert page.evaluate("document.body.scrollWidth <= innerWidth")
+            assert page.evaluate("['customBed','bedChoice'].every(s=>document.getElementById(s).scrollWidth<=document.getElementById(s).clientWidth+1)")
+        screenshot("own-desktop")
+        with page.expect_download(timeout=60000) as event:
+            click("#export")
+        edited=folder/("custom-"+("local" if local else "live")+".wav")
+        event.value.save_as(edited)
+        assert sf.info(edited).samplerate==48000 and abs(sf.info(edited).duration-135)<.1
+        assert not outgoing
+        click("#deck-halo .choose")
+        expect(el("#cueLabel")).to_be_visible()
+        expect(el("#useBed")).to_have_attribute("aria-pressed","false")
+        click("#useBed")
+        expect(el("#bedAt")).to_have_value("27.5")
+        click("#removeBed")
+        expect(el("#customBed")).to_be_hidden()
+        expect(el("#deck-halo")).to_have_class("deck active")
+        tests.append("custom backing handled on device")
         print(tests,js_errors,flush=True)
         assert not js_errors
         browser.close()
