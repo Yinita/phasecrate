@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.wav binary
+*.flac binary
+*.mp3 binary
+*.webp binary
+*.ttf binary
+*.woff2 binary
+*.cmd text eol=crlf
