@@ -53,6 +53,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         if not self.valid_host(): return self.data(403,{"error":"host"})
         parts=urllib.parse.urlsplit(self.path)
         path=urllib.parse.unquote(parts.path).lstrip("/") or "index.html"
+        if path=="edits/": path="edits/index.html"
         if path=="local-status":
             return self.data(200,{"token":self.server.token,"separation":self.server.model})
         if parts.scheme or parts.netloc or not re.fullmatch(r"[a-zA-Z0-9_/. -]+",path):

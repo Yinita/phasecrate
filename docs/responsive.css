@@ -254,3 +254,7 @@ kbd{display:inline-flex;justify-content:center;min-width:21px;line-height:1.4;bo
 @media(max-width:354px){
   .templates small{display:none}
 }
+nav .edits-link{color:var(--lime)}
+@media(max-width:540px){.top{justify-content:space-between;gap:8px}.header-side{margin:0}nav{gap:12px}}
+@media(max-width:463px){.brand span{display:none}}
+@media(max-width:355px){nav{gap:8px}.top{gap:5px}}
