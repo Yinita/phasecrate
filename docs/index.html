@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101110">
+  <meta name="description" content="两套原创电子伴奏、1,140 个 WAV 采样与本地混音台。浏览器内试听、对拍、混音、导出。">
+  <title>Phasecrate — 电子音乐工作台</title>
+  <link rel="icon" type="image/svg+xml" href="art/icon.svg">
+  <link rel="preload" href="fonts/barlow-condensed.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="responsive.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6.5 3.9a1 1 0 0 1 1.5-.86l13 8.1a1 1 0 0 1 0 1.72L8 20.96a1 1 0 0 1-1.5-.86Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4.4" stroke-linecap="round" d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1a11 11 0 0 0-3.5 21.43c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.69.08-.67.08-.67 1.1.08 1.69 1.13 1.69 1.13.98 1.68 2.57 1.2 3.2.92a2.35 2.35 0 0 1 .7-1.47c-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.29 3.02 1.13a10.54 10.54 0 0 1 5.5 0c2.1-1.42 3.01-1.13 3.01-1.13.61 1.51.23 2.63.12 2.91.71.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.16-5.02 5.44.4.34.75 1.01.75 2.04v3.01c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"/></symbol>
+    <symbol id="up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3M7 8l5-5 5 5M4 15v5h16v-5"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="headphones" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4M3 14h4v7H5q-2 0-2-2zm18 0h-4v7h2q2 0 2-2z"/></symbol>
+    <symbol id="mix" viewBox="0 0 24 24"><path d="M5 4v6m0 5v5m7-16v10m0 5v1m7-16v1m0 5v10M2 10h6v5H2zm7 4h6v5H9zm7-9h6v5h-6z"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15.3 15.3 6 6"/></symbol>
+    <symbol id="skip" viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></symbol>
+    <symbol id="loop" viewBox="0 0 24 24"><path d="M4 12V9a4 4 0 0 1 4-4h10m-3-3 3 3-3 3m5 4v3a4 4 0 0 1-4 4H6m3 3-3-3 3-3"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20C5 15 2.5 12 2.5 8a5 5 0 0 1 9.5-2 5 5 0 0 1 9.5 2c0 4-2.5 7-9.5 12Z"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M3 5h7l2 2h9v13H3zM3 10h18"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 10h4l5-5v14l-5-5H3zm13-1q3 3 0 6m3-9q6 6 0 12"/></symbol>
+    <symbol id="wave" viewBox="0 0 24 24"><path d="M3 10v4m4.5-9v14M12 2v20m4.5-15v10M21 9v6"/></symbol>
+    <symbol id="guard" viewBox="0 0 24 24"><path d="m12 3 8 3v6q0 5-8 9-8-4-8-9V6zm-4 9 3 3 5-6"/></symbol>
+    <symbol id="random" viewBox="0 0 24 24"><path d="M4 6h2c5 0 7 12 12 12h3M3 18h3c5 0 7-12 12-12h3m-3-3 3 3-3 3m0 6 3 3-3 3"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+  </svg>
+  <header><div class="wrap top">
+    <a class="brand" href="#studio" aria-label="Phasecrate 首页"><img src="art/icon.svg" alt=""><span>PHASECRATE</span></a>
+    <nav aria-label="主导航">
+      <a href="#studio" data-tab="studio">混音台</a>
+      <a href="#library" data-tab="library">采样库</a>
+      <a href="#guide" data-tab="guide">使用指南</a>
+    </nav>
+    <div class="header-side">
+      <span class="status"><i></i><span id="mode">浏览器本地处理</span></span>
+      <a class="ext" href="https://github.com/Yinita/phasecrate" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看项目"><svg><use href="#github"/></svg><span>GitHub</span><svg><use href="#up-right"/></svg></a>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <div id="load" role="status">正在载入曲目与采样索引…</div>
+    <section id="studio" class="view" hidden>
+      <div class="page-title">
+        <div><div class="eyebrow"><span></span>STUDIO / 01</div><h1>混音工作台</h1></div>
+        <label class="volume"><svg><use href="#sound"/></svg><input type="range" min="0" max="100" value="72" id="volume" aria-label="试听音量"><output for="volume">72%</output></label>
+      </div>
+      <div id="decks"></div>
+      <div class="rack" id="mixdesk">
+        <div class="section-head">
+          <h2><svg><use href="#mix"/></svg>快速混音</h2>
+          <span id="into" class="readout"></span>
+        </div>
+        <form id="idea" class="idea">
+          <svg><use href="#wave"/></svg>
+          <input id="ideaText" maxlength="230" aria-label="用一句话选风格" placeholder="输入想法，如「暗黑、Raw 一点」" autocomplete="off">
+          <button type="submit">匹配风格<svg><use href="#arrow"/></svg></button>
+        </form>
+        <div class="templates" aria-label="混音预设"><span>混音预设</span>
+          <button data-preset="prism">《盲选》<span>Big Room</span></button>
+          <button data-preset="foundry">《大展鸿图》<span>Raw Techno</span></button>
+          <small>需导入原曲素材</small>
+        </div>
+        <p id="ideaNote" role="status" hidden></p>
+        <div class="editor">
+          <div class="source-col">
+            <div id="dropzone">
+              <button type="button" class="loadFile" id="loadFile"><svg><use href="#upload"/></svg>
+                <span><strong>导入人声或音频片段</strong><small>点击选择，或拖入 WAV、MP3、FLAC</small></span>
+              </button>
+              <input type="file" id="file" accept="audio/*,.wav,.flac,.aif,.aiff,.ogg,.m4a,.mp3" hidden>
+              <div id="sourceDetails" hidden>
+                <div class="source-file"><button class="icon" id="sourcePlay" aria-label="试听原片段"><svg><use href="#play"/></svg></button><div><b id="fileName"></b><small id="sourceInfo"></small></div>
+                  <button class="icon" id="clearSource" aria-label="移除音频"><svg><use href="#close"/></svg></button>
+                </div>
+                <div class="mini-seek" id="sourceWave" aria-label="选择素材起点" role="slider" tabindex="0" aria-valuemin="0" aria-valuenow="0" aria-valuemax="1"><canvas></canvas><i></i></div>
+              </div>
+            </div>
+            <div class="source-actions">
+              <button id="demo"><svg><use href="#headphones"/></svg>试用内置口白</button>
+              <a href="#library"><svg><use href="#folder"/></svg>从采样库选择</a>
+            </div>
+          </div>
+          <div class="controls">
+            <label>混入位置 <select id="cue" aria-label="混入位置"></select></label>
+            <label>混入长度<select id="bars" aria-label="混入长度"><option value="2">2 小节</option><option value="4">4 小节</option><option value="8">8 小节</option><option value="16" selected>16 小节</option><option value="32">32 小节</option><option value="0">整个片段</option></select></label>
+            <label class="slider"><span>片段音量 <output id="levelText">0 dB</output></span><input id="level" type="range" min="-18" max="9" value="0" step="0.5"></label>
+            <label class="slider"><span>失真度 <output id="driveText">0%</output></span><input id="drive" type="range" min="0" max="100" step="1" value="0"></label>
+          </div>
+          <div class="actions">
+            <button id="render" class="primary"><svg><use href="#play"/></svg>试听混音</button>
+            <button id="export" class="secondary"><svg><use href="#download"/></svg>导出 WAV</button>
+            <button id="fine" class="plain" aria-expanded="false" aria-controls="advanced">更多参数 <span>＋</span></button>
+          </div>
+        </div>
+        <div id="advanced" hidden>
+          <label>素材起点（秒）<input type="number" id="startAt" min="0" step="0.01" value="0"></label>
+          <label>入点微调（秒）<input type="number" id="nudge" min="-60" max="60" step="0.01" value="0"></label>
+          <label>素材 BPM<input type="number" id="srcBpm" min="45" max="230" step="0.1" placeholder="保留原速"></label>
+          <label>延迟回声 <span id="echoText">12%</span><input id="echo" type="range" min="0" max="40" step="1" value="12"></label>
+          <label class="toggle"><input type="checkbox" id="sync" checked>按 BPM 对拍</label>
+          <label class="toggle" id="localOnly" hidden><input type="checkbox" id="isolate">先分离人声</label>
+        </div>
+        <div class="rack-foot">
+          <small><svg><use href="#guard"/></svg><span id="privacy">音频只在当前设备处理。整曲提取人声请用<a href="#guide">本地版</a>。</span></small>
+          <button class="plain" id="reset">重置参数</button>
+        </div>
+        <div id="progress" role="status" hidden></div>
+        <div id="result" hidden>
+          <b>混音预览</b><audio id="preview" controls preload="metadata"></audio>
+          <button class="icon" id="hideResult" aria-label="关闭预览"><svg><use href="#close"/></svg></button>
+        </div>
+      </div>
+      <div class="quick">
+        <div class="section-head"><h2><svg><use href="#wave"/></svg>精选采样</h2><a href="#library">全部 <span class="count"></span> 个 <svg><use href="#arrow"/></svg></a></div>
+        <div id="picks"></div>
+      </div>
+    </section>
+    <section id="library" class="view" hidden>
+      <div class="page-title">
+        <div><div class="eyebrow"><span></span>LIBRARY / 02</div><h1>采样库 <em class="count"></em></h1></div>
+        <a class="primary zip" id="zip" href="https://github.com/Yinita/phasecrate/releases/download/kit-01/Phasecrate-Kit-01.zip"><svg><use href="#download"/></svg>整包下载<span> · 189 MiB</span></a>
+      </div>
+      <p class="summary" id="summary"></p>
+      <div class="filters">
+        <div class="search"><svg><use href="#search"/></svg><input id="query" type="search" placeholder="搜索底鼓、口白、音色或 BPM" aria-label="搜索采样" autocomplete="off"><kbd>/</kbd></div>
+        <select id="styleFilter" aria-label="筛选风格"><option value="">全部风格</option><option>Big Room</option><option>Hard Techno</option></select>
+        <select id="editFilter" aria-label="筛选处理方式"><option value="">全部处理</option><option value="Source">原始切片</option><option value="Drive">饱和失真</option><option value="Down">降调</option><option value="Tight">短尾</option><option value="Reverse">反转</option></select>
+        <select id="sort" aria-label="排序"><option value="">推荐顺序</option><option value="short">时长从短到长</option><option value="long">时长从长到短</option><option value="bright">高频优先</option><option value="bass">低频优先</option></select>
+        <button id="starred" aria-pressed="false" class="secondary"><svg><use href="#heart"/></svg>收藏 <span id="starCount"></span></button>
+      </div>
+      <div class="crate">
+        <div id="cats" aria-label="采样分类"></div>
+        <div class="list">
+          <div id="listHead">
+            <span id="matches" role="status"></span>
+            <div><button id="random" class="plain"><svg><use href="#random"/></svg>随机试听</button>
+            <button id="repeat" class="plain" aria-pressed="false"><svg><use href="#loop"/></svg>循环</button></div>
+          </div>
+          <div class="table-head tr"><span></span><span>名称 / 类型</span><span>波形</span><span>处理</span><span>时长</span><span>操作</span></div>
+          <div id="rows"></div>
+          <div id="pages"></div>
+        </div>
+      </div>
+    </section>
+    <section id="guide" class="view" hidden>
+      <div class="page-title"><div><div class="eyebrow"><span></span>GUIDE / 03</div><h1>使用指南</h1></div></div>
+      <div class="manual">
+        <article><h2>从一段声音开始</h2>
+          <ol><li>在混音台选择 <b>Big Room</b> 或 <b>Raw Hard Techno</b>。点击波形可以跳播，两枚 Drop 按钮会从爆发段前一小节开始播放。</li>
+          <li>导入已获授权的干声或片段，也可以先试用内置口白。输入想法会匹配伴奏和音色参数，歌名只用于标识素材。</li>
+          <li>选择混入位置、长度及音量。点击片段波形设置起点，展开更多参数可以手动校准 BPM 和入点。勾选对拍后按半速或倍速中最合适的比例变速，短句建议保留原速。</li>
+          <li>先试听，再导出完整的 48 kHz 立体声 WAV。短片段只播放一次，超过所选长度的音频会在末尾淡出。</li></ol>
+          <p>Prism 和 Foundry 是原创器乐伴奏。《盲选》和《大展鸿图》是待导入的工程示例。本站不含这两首原曲、人声或其混音。</p>
+          <a href="#studio" class="secondary">返回混音台 <svg><use href="#arrow"/></svg></a>
+        </article>
+        <article><h2>在本机处理整曲</h2>
+          <p>用本地版从整曲中提取人声。下载项目，在 Windows 下运行 <code>setup.cmd</code>，完成后双击 <code>studio.cmd</code>。也可以把文件放进 <code>inbox</code>，双击 <code>make.cmd</code> 处理两项预设，结果在 <code>renders</code>。</p>
+          <pre><code>python dj.py mix "《盲选》 Big Room" --preview
+python dj.py mix "《大展鸿图》 Hard Techno Raw" --stems
+python dj.py find "底鼓 失真"</code></pre>
+          <p>有自己的伴奏时用 <code>--bed</code> 指定文件。需要全新器乐时，<code>python dj.py brief "工业 Hard Techno 156 BPM"</code> 输出给 Sound 的精简参数。网站自身没有联网生成模型。</p>
+          <a href="https://github.com/Yinita/phasecrate#readme" class="secondary" target="_blank" rel="noopener">完整安装说明<svg><use href="#up-right"/></svg></a>
+        </article>
+        <article><h2>采样与快捷键</h2>
+          <p>原始切片来自 Sound 制作的素材。处理版会标注反转、降调、短尾或失真。循环保留完整小节，单击右侧的加号即可带入混音台。收藏保存在此浏览器。</p>
+          <p><kbd>空格</kbd> 播放或暂停　<kbd>/</kbd> 搜索　<kbd>↑</kbd> <kbd>↓</kbd> 切换采样　<kbd>Esc</kbd> 停止</p>
+          <a class="secondary" href="#library">打开采样库 <svg><use href="#arrow"/></svg></a>
+        </article>
+        <article><h2>本机隐私与音质</h2>
+          <p>公开网页只加载内置素材。你导入的文件保留在浏览器内存中，刷新后需重新选择。本地版启用人声分离时，音频仅传给这台电脑上的服务。导出音量独立于试听音量。</p>
+          <p>在线试听使用 MP3，导出优先加载无损伴奏。网页混音适合快速试音，精确移调、分轨、真峰值和响度检测请使用本地命令行。</p>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><span>PHASECRATE <b>01</b></span><span>48 kHz　 /　STEREO　 /　WAV</span><a href="https://github.com/Yinita/phasecrate/blob/main/CREDITS.md" target="_blank" rel="noopener">素材来源 <svg><use href="#up-right"/></svg></a></footer>
+  <div id="toast" role="status" hidden></div>
+  <audio id="deckAudio" preload="metadata"></audio>
+  <audio id="sampleAudio" preload="none"></audio>
+  <audio id="srcAudio" preload="none"></audio>
+  <noscript>请启用 JavaScript 以使用播放器，或<a href="https://github.com/Yinita/phasecrate/releases/tag/kit-01">直接下载音频</a>。</noscript>
+</body>
+</html>

@@ -1,0 +1,157 @@
+"""End-to-end browser acceptance tests with actual audio and actual downloads."""
+from pathlib import Path
+import json
+import sys
+import threading
+import time
+
+import numpy as np
+import soundfile as sf
+from playwright.sync_api import sync_playwright, expect
+from screen import chrome
+from serve import make_server
+from studio import CACHE, SITE, RATE
+from studio.dsp import quality, read
+
+
+def check(site,local=True):
+    folder=CACHE/"browser"
+    folder.mkdir(parents=True,exist_ok=True)
+    rows=json.loads((SITE/"samples.json").read_text(encoding="utf-8"))
+    tests=[]
+    with sync_playwright() as tool:
+        browser=chrome(tool)
+        page=browser.new_page(viewport={"width":1366,"height":920}, accept_downloads=True)
+        page.set_default_timeout(30000 if local else 150000)
+        js_errors=[]
+        page.on("pageerror",lambda err:js_errors.append(str(err)))
+        page.on("console",lambda msg:print("browser",msg.text[:200]) if msg.type=="error" else None)
+        page.on("requestfailed", lambda req:print("network",req.url,req.failure) if 'ERR_ABORTED' not in str(req.failure) else None)
+        page.goto(site,wait_until="networkidle",timeout=150000)
+        el=page.locator
+        click=lambda s:el(s).first.click()
+        wait=lambda js:page.wait_for_function(js)
+        def screenshot(name):
+            page.screenshot(path=folder/(name+'.png'),full_page=True)
+        expect(el("#studio")).to_be_visible()
+        expect(el("#deck-prism")).to_have_class("deck active")
+        click("#deck-prism .play")
+        wait("document.querySelector('#deckAudio').currentTime>.1")
+        click("#deck-prism .play")
+        assert page.eval_on_selector("#deckAudio","a=>a.paused")
+        el("#deck-foundry .drop").last.click()
+        wait("document.querySelector('#deckAudio').currentTime>71 && !document.querySelector('#deckAudio').paused")
+        click("#deck-foundry .wave")
+        wait("document.querySelector('#deckAudio').currentTime<67 && document.querySelector('#deckAudio').currentTime>60")
+        page.keyboard.press("Escape")
+        tests.append("decks")
+        click("[data-preset=foundry]")
+        expect(el("#drive")).to_have_value("70")
+        expect(el("#bars")).to_have_value("8")
+        click("[data-preset=prism]")
+        expect(el("#cue")).to_have_value("break")
+        expect(el("#deck-prism")).to_have_class("deck active")
+        el("#ideaText").fill("揽佬的因果做 raw hard techno，第二个 Drop")
+        click("#idea button")
+        expect(el("#cue")).to_have_value("lead2")
+        expect(el("#deck-foundry")).to_have_class("deck active")
+        tests.append("presets")
+        click("#demo")
+        expect(el("#fileName")).to_contain_text("Into The Dark")
+        expect(el("#cue")).to_have_value("lead2")
+        click("#render")
+        wait("!document.querySelector('#result').hidden && document.querySelector('#preview').currentTime>.1")
+        click("#fine")
+        screenshot("preview")
+        tests.append("preview")
+        click("#sourcePlay")
+        wait("!document.querySelector('#srcAudio').paused && document.querySelector('#preview').paused")
+        page.keyboard.press("Escape")
+        t=time.perf_counter()
+        with page.expect_download(timeout=240000) as event:
+            click("#export")
+        path=folder/("local.wav" if local else "live.wav")
+        event.value.save_as(path)
+        data,sr=sf.read(path,dtype="float32",always_2d=True)
+        assert sr==RATE and abs(len(data)/RATE-123.1)<.03
+        assert np.max(np.abs(data))<.88
+        ref=read(SITE/"audio/foundry.flac")
+        target=round(73.84*RATE)
+        assert np.linalg.norm(data[target-2*RATE:target]-ref[target-2*RATE:target])>4
+        print("web export",round(time.perf_counter()-t,3),quality(data),flush=True)
+        tests.append("download")
+        click("#clearSource")
+        click("nav [data-tab=library]")
+        expect(el("#matches")).to_contain_text("1,140")
+        click("#cats [data-name=Kick]")
+        expect(el("#matches")).to_contain_text(str(sum(i["category"]=="Kick" for i in rows)))
+        click("#next")
+        expect(el("#pages span")).to_contain_text("2 /")
+        click("#prev")
+        click("#rows .fav")
+        click("#starred")
+        assert el("#rows .tr").count()==1
+        click("#repeat")
+        click("#rows .mini")
+        wait("!document.querySelector('#sampleAudio').paused && document.querySelector('#sampleAudio').loop")
+        assert page.eval_on_selector("#deckAudio","el=>el.paused")
+        click("#rows .fav")
+        expect(el("#resetFilter")).to_be_visible()
+        click("#resetFilter")
+        el("#query").fill("底鼓 失真")
+        expect(el("#matches")).to_contain_text(str(sum(r["category"]=="Kick" and r["edit"]=="Drive" for r in rows)))
+        el("#query").fill("128")
+        el("#styleFilter").select_option("Big Room")
+        el("#editFilter").select_option("Source")
+        el("#sort").select_option("long")
+        assert el("#rows .tr").count()>=10
+        with page.expect_download() as event:
+            click("#rows a.icon")
+        f=folder/"sample.wav"
+        event.value.save_as(f)
+        assert sf.info(f).samplerate==RATE
+        tests.append("sample browser")
+        click("#rows .add")
+        expect(el("#studio")).to_be_visible()
+        expect(el("#fileName")).to_contain_text("Loop")
+        expect(el("#srcBpm")).to_have_value("128")
+        click("#render")
+        wait("!document.querySelector('#result').hidden && document.querySelector('#preview').currentTime>.1")
+        expect(el("#progress")).to_contain_text("1.219")
+        click("#clearSource")
+        entry=next(x for x in rows if x["name"]=="Pressure" and x["category"]=="Vox")
+        el("#file").set_input_files(str(SITE/entry["file"]))
+        expect(el("#fileName")).to_contain_text("vox-")
+        tests.append("local import")
+        if local and not el("#localOnly").is_hidden():
+            el("#isolate").check()
+            click("#render")
+            wait("!document.querySelector('#result').hidden && document.querySelector('#preview').currentTime>.1")
+            tests.append("vocal separation")
+        elif not local:
+            expect(el("#localOnly")).to_be_hidden()
+        click("#clearSource")
+        page.set_viewport_size({"width":390,"height":844})
+        click("[data-preset=prism]")
+        click("#demo")
+        expect(el("#fileName")).to_contain_text("Close Your Eyes")
+        click("#render")
+        wait("!document.querySelector('#result').hidden && document.querySelector('#preview').currentTime>.1")
+        screenshot("mobile")
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        click("nav [data-tab=guide]")
+        expect(el(".manual")).to_be_visible()
+        assert page.evaluate("document.querySelector('#preview').paused")
+        tests.append("mobile")
+        print(tests,js_errors,flush=True)
+        assert not js_errors
+        browser.close()
+
+
+if __name__=="__main__":
+    if len(sys.argv)>1: check(sys.argv[1],False)
+    else:
+        server=make_server(0)
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        try: check("http://"+server.host_port+"/")
+        finally:server.shutdown();server.server_close()
