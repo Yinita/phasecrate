@@ -61,6 +61,18 @@ async function init(){
   $('load').hidden=true
   route()
   choose(tracks[0],true)
+  const query=new URLSearchParams(location.search)
+  const initial=tracks.find(t=>t.id===query.get('track'))
+  if(initial){
+    const preset=initial.family==='raw'?'foundry':'prism'
+    if(query.get('preset')==='1')document.querySelector('[data-preset="'+preset+'"]').click()
+    choose(initial)
+    if(query.get('preset')==='1'){
+      $('ideaText').value+=' · '+initial.version+' 版'
+      $('ideaNote').textContent='已选 '+initial.title+' · '+initial.bpm+' BPM。'+initial.description+'。请导入《'+initial.link+'》的干声或片段。'
+      $('ideaNote').hidden=false
+    }
+  }
   document.fonts.ready.then(paint)
 }
 

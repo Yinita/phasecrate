@@ -209,16 +209,20 @@ def build():
     return entries
 
 
+def entry_zip_name(item):
+    title = item["name"].replace(" · ", " ").replace(" ", "-")
+    suffix = f'{item["bpm"]}bpm-{item["bars"]}bar' if item["bpm"] else item["edit"]
+    name = f'{title}-{suffix}-{item["id"][-5:]}.wav'
+    return f'Phasecrate/{item["category"]}/{name}'
+
+
 def archive(entries):
     out = RENDERS / "Phasecrate-Kit-01.zip"
     out.parent.mkdir(exist_ok=True, parents=True)
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=3) as z:
         z.write(SITE/"samples.json", "Phasecrate/samples.json")
         for item in entries:
-            title = item["name"].replace(" · ", " ").replace(" ", "-")
-            suffix = f'{item["bpm"]}bpm-{item["bars"]}bar' if item["bpm"] else item["edit"]
-            name = f'{title}-{suffix}-{item["id"][-5:]}.wav'
-            z.write(SITE/item["file"], f'Phasecrate/{item["category"]}/{name}')
+            z.write(SITE/item["file"], entry_zip_name(item))
         z.writestr("Phasecrate/README.txt", "Phasecrate 01\n48 kHz · stereo 16-bit PCM WAV\n"
                    "Original material from Sound. Edits are named individually. No user library audio included.\n"
                    "https://github.com/Yinita/phasecrate\n")

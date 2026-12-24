@@ -12,7 +12,7 @@ import pyloudnorm as pyln
 from scipy import ndimage, signal
 import soundfile as sf
 
-from . import RATE
+from . import RATE, AUDIO_EXT
 
 
 def db(x):
@@ -51,8 +51,6 @@ def read(path, rate=RATE, start=0.0, seconds=None):
         raise ValueError("没有可用音频，请检查起点或文件编码。")
     return x
 
-
-AUDIO_EXT = {".wav", ".aiff", ".aif", ".m4a", ".aac", ".mp3", ".flac", ".ogg", ".opus", ".mp4", ".webm"}
 
 
 def filter_audio(x, chain, sr=RATE):

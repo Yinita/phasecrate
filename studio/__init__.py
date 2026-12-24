@@ -7,3 +7,4 @@ CACHE = ROOT / ".cache"
 INBOX = ROOT / "inbox"
 RENDERS = ROOT / "renders"
 RATE = 48000
+AUDIO_EXT = {".wav", ".aiff", ".aif", ".m4a", ".aac", ".mp3", ".flac", ".ogg", ".opus", ".mp4", ".webm"}

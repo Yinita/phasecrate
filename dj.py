@@ -9,7 +9,7 @@ from pathlib import Path
 
 from studio import INBOX, RENDERS, ROOT, SITE
 from studio.brief import find_source, parse, sound_brief
-from studio.dsp import AUDIO_EXT
+from studio import AUDIO_EXT
 
 
 def output(data):
@@ -40,7 +40,9 @@ def command_parser():
     mk.add_argument("--bpm",type=float,help="原曲 BPM，覆盖自动检测")
     mk.add_argument("--start",type=float,help="原曲开始秒数，默认选取活跃片段")
     mk.add_argument("--cue",type=float,help="在伴奏中从多少秒开始混入")
-    mk.add_argument("--bars",type=int,default=16,help="最多混入多少小节，默认 16")
+    mk.add_argument("--bars",type=int,help="每段的最大小节数，默认 16，《大展鸿图》默认 8")
+    mk.add_argument("--version",choices=["A","B","both"],help="选择伴奏 A / B，或对比两版")
+    mk.add_argument("--sections",choices=["auto","one","two"],default="auto",help="长人声自动分两段或手动指定")
     mk.add_argument("--shift",type=float,default=0,help="人声移调半音数")
     mk.add_argument("--guide",choices=["auto","off"],default="off",help="按置信度选择是否自动移调")
     mk.add_argument("--level",type=float,default=0,help="人声相对增益，单位 dB")
@@ -50,6 +52,8 @@ def command_parser():
     mk.add_argument("--high",action="store_true",help="提高分离质量，增加推理耗时")
     mk.add_argument("--stems",action="store_true",help="另存伴奏、人声和对齐的人声轨")
     batch=tasks.add_parser("batch",help="处理 inbox 中的指定曲目")
+    batch.add_argument("--version",choices=["A","B","both"],default="both")
+    batch.add_argument("--sections",choices=["auto","one","two"],default="auto")
     batch.add_argument("--preview",action="store_true")
     batch.add_argument("--high",action="store_true")
     demo=tasks.add_parser("demo",help="用内置口白测试整个混音流程")
@@ -72,6 +76,20 @@ def search(query,limit=8,source_only=False):
         if all((row["edit"].lower()==w if w in effects else w in text) for w in words):
             matches.append({"name":row["name"],"edit":row["edit"],"file":"docs/"+row["file"],"s":row["length"]})
     return dict(count=len(matches),hits=matches[:max(1,min(80,limit))])
+
+
+def variants(args):
+    from studio.remix import render
+    rows=[]
+    versions=("A","B") if args.get("version")=="both" else (args.get("version"),)
+    for version in versions:
+        try:
+            row=render(**(args|{"version":version}))
+            rows.append(row)
+            if row["status"]=="needs_source":break
+        except (ValueError,RuntimeError,OSError) as e:
+            rows.append({"status":"error","idea":args["idea"],"version":version,"reason":str(e)})
+    return rows
 
 
 def run(args):
@@ -106,7 +124,10 @@ def run(args):
         x=read(args["file"],seconds=600)
         return tempo(x,args["target"])|{"key":key_estimate(x)}|quality(x)
     from studio.remix import render
-    if task=="mix": return render(**args)
+    if task=="mix":
+        if args.get("version")!="both": return render(**args)
+        if args.get("backing"): raise ValueError("自选伴奏请直接混音，无需 --version both。")
+        return variants(args)
     if task=="demo":
         raw=args["style"]=="raw"
         slug="Into The Dark" if raw else "Close Your Eyes"
@@ -117,8 +138,7 @@ def run(args):
     if task=="batch":
         rows=[]
         for idea in ["《盲选》 Big Room","《大展鸿图》 Raw Hard Techno"]:
-            try: rows.append(render(idea,stems=True,**args))
-            except (ValueError,RuntimeError,OSError) as e: rows.append({"status":"error","reason":str(e)})
+            rows.extend(variants(args|{"idea":idea,"stems":True,"guide":"auto"}))
         return rows
 
 

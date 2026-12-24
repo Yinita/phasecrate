@@ -1,4 +1,4 @@
-"""Prepare site masters and cues from the two locally archived Sound renders."""
+"""Prepare site masters and cues from locally archived Sound renders."""
 import shutil
 
 import numpy as np
@@ -8,19 +8,37 @@ from . import SITE, CACHE, RENDERS, RATE
 from .dsp import dump, edge_fade, filter_audio, master, quality, save_pair, waveform
 
 TRACKS = {
-    "prism": dict(title="Prism", name="折光", genre="Big Room", bpm=128, color="#759dff",
+    "prism": dict(family="big", version="A", title="Prism", name="折光", genre="Big Room", bpm=128, color="#759dff",
                   link="盲选", attribution="黄霄雲", cue=15, description="玻璃拨弦、铜管主音与两次主舞台 Drop",
                   markers=[("Intro", 0), ("Build", 8), ("Drop 1", 16), ("Break", 32),
                            ("Build 2", 40), ("Drop 2", 48), ("Outro", 64)]),
-    "foundry": dict(title="Foundry", name="熔炉", genre="Raw Hard Techno", bpm=156, color="#ff5834",
+    "foundry": dict(family="raw", version="A", title="Foundry", name="熔炉", genre="Raw Hard Techno", bpm=156, color="#ff5834",
                    link="大展鸿图", attribution="", cue=12.3077, description="失真底鼓、金属切分与仓库警报声",
                    markers=[("Intro", 0), ("Build", 8), ("Drop 1", 16), ("Break", 32),
-                            ("Build 2", 40), ("Drop 2", 48), ("Outro", 72)])
+                            ("Build 2", 40), ("Drop 2", 48), ("Outro", 72)]),
+    "halo": dict(family="big", version="B",title="Halo",name="光晕",genre="Big Room",bpm=130,
+                 color="#80d7ff",link="盲选",attribution="黄霄雲",cue=14.7692,
+                 description="钢琴与弦乐留白、旋律主导的主舞台 Drop",
+                 markers=[("Intro",0),("Verse",8),("Build",16),("Drop 1",24),("Break",40),
+                          ("Build 2",48),("Drop 2",56),("Outro",72)]),
+    "kiln": dict(family="raw",version="B",title="Kiln",name="炽窑",genre="Raw Hard Techno",bpm=160,
+                 color="#ff9b36",link="大展鸿图",attribution="",cue=12,
+                 description="木击与铜锣、重失真底鼓和密集的后半段",
+                 markers=[("Intro",0),("Build",8),("Drop 1",16),("Break",40),
+                          ("Build 2",48),("Drop 2",56),("Outro",80)])
 }
 
 
 def prepare(key, x):
-    # Keep transients intact while pushing the quieter house master forward.
+    # Shape the spectrum conservatively for each recording.
+    if key=="halo":
+        x = filter_audio(x, "highpass=f=25,bass=g=2.1:f=86:w=0.82,"
+                           "equalizer=f=3200:t=q:w=1.15:g=-0.8,treble=g=0.45:f=10100")
+        return master(edge_fade(x,.0003,.095),-10.0,-1.30)
+    if key=="kiln":
+        x = filter_audio(x,"highpass=f=26,equalizer=f=300:t=q:w=1.05:g=-1.0,"
+                           "equalizer=f=1250:t=q:w=.85:g=0.9,treble=g=1.0:f=8500")
+        return master(edge_fade(x,.0003,.11),-10.05,-1.30)
     if key == "prism":
         x = filter_audio(x, "highpass=f=26,bass=g=1.75:f=78:w=0.75,"
                             "equalizer=f=2900:t=q:w=1.2:g=-1.25,treble=g=0.75:f=9800,"

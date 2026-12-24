@@ -5,7 +5,7 @@
 .templates button:hover,.templates button.picked{border-color:#81935a;color:var(--lime)}
 .templates small{font-size:12px}
 @media(max-width:575px){.templates{gap:6px;flex-wrap:wrap}.templates>span{display:none}.templates small{font-size:11px}.templates button span{display:none}}
-@media(max-width:385px){.templates small{display:none}.idea input::placeholder{font-size:11px}}
+@media(max-width:385px){.templates small{font-size:10px}.idea input::placeholder{font-size:11px}}
 @media(min-width:381px) and (max-width:460px){.pick b{font-size:12px}.pick{grid-template-columns:24px minmax(0,1fr) 18px;gap:6px}}
 /* Library and guide */
 .mobile-meta{display:none}
@@ -191,3 +191,15 @@ kbd{display:inline-flex;justify-content:center;min-width:21px;line-height:1.4;bo
   .readout{font-size:10px}.readout b{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:920px) {
+  .deck-footer{gap:6px}.versions button{width:31px;height:22px}
+  .links{gap:11px}
+}
+@media(max-width:400px) {
+  .deck-footer .clock{gap:4px}.links{gap:8px}.links a{gap:3px}
+  .versions button{width:28px}.links svg{width:12px;height:12px}
+}
+@media(max-width:350px) {
+  .deck-footer .clock{font-size:10px}.links a{font-size:11px}
+  .links svg{display:none}
+}

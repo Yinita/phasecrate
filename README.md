@@ -7,14 +7,16 @@
 | 伴奏 | 风格 | 速度 | 时长 | 第一次 / 第二次 Drop | 响度 / 真峰值 |
 | --- | --- | --- | --- | --- | --- |
 | [Prism · 折光](docs/audio/prism.mp3) | Big Room | 128 BPM | 2:15 | 0:30 / 1:30 | −10.66 LUFS / −1.38 dBTP |
+| [Halo · 光晕](docs/audio/halo.mp3) | Big Room | 130 BPM | 2:27.7 | 0:44.31 / 1:43.38 | −10.50 LUFS / −1.38 dBTP |
 | [Foundry · 熔炉](docs/audio/foundry.mp3) | Raw Hard Techno | 156 BPM | 2:03 | 0:24.62 / 1:13.85 | −10.15 LUFS / −1.38 dBTP |
+| [Kiln · 炽窑](docs/audio/kiln.mp3) | Raw Hard Techno | 160 BPM | 2:12 | 0:24 / 1:24 | −10.20 LUFS / −1.38 dBTP |
 
-《盲选》《大展鸿图》是待导入的混音工程名。两条伴奏由 Sound 原创，均不包含指定歌曲的旋律、录音或歌手人声。需要听得出原曲时，请使用自己有权处理的整曲或干声。网站和命令行不会按曲名联网抓歌。
+[《盲选》](https://yinita.github.io/phasecrate/?track=halo&preset=1) 和 [《大展鸿图》](https://yinita.github.io/phasecrate/?track=kiln&preset=1) 是待导入的混音工程名。四条伴奏由 Sound 原创，均不包含指定歌曲的旋律、录音或歌手人声。需要听得出原曲时，请使用自己有权处理的整曲或干声。网站和命令行不会按曲名联网抓歌。
 
 ## 30 秒试混
 
-1. 打开[工作台](https://yinita.github.io/phasecrate/)，点击封面试听，或点 Drop 直接试听爆发段。
-2. 点击「试用内置口白」。也可以去采样库按加号，或从本机选择人声。
+1. 打开[工作台](https://yinita.github.io/phasecrate/)，点击封面试听，或点 Drop 直接试听爆发段。A / B 切换编配时会尽量保留播放段落、人声和混音参数。
+2. 点击「试用内置口白」。也可以去采样库按加号，或从本机选择人声。长素材会推荐最多三个活跃段落，点时间或波形即可换起点。
 3. 点击「试听混音」，修改音量、入点、长度、失真度或延迟。点击「导出 WAV」输出整首 48 kHz 立体声文件。
 
 网页只加载内置资源。导入的片段留在浏览器内存，刷新页面即释放。收藏 ID 保存在本机浏览器。浏览器版使用波形相似叠加变速，在很短、强瞬态或速度差大的片段上可能听到处理痕迹。选整曲时会连同原伴奏一起播放，若要提取人声请用本地版。
@@ -25,7 +27,7 @@
 
 1. 初次双击 [setup.cmd](setup.cmd)，安装依赖并单独下载约 64 MiB 的 Kim Vocal 2 人声分离模型。校验成功后可离线制作。
 2. 双击 [studio.cmd](studio.cmd) 打开仅监听本机的工作台。展开「更多参数」，可选「先分离人声」。关闭终端会停止本地服务。
-3. 或把文件放在 `inbox`，双击 [make.cmd](make.cmd)。按文件名识别「盲选」「大展鸿图」，有干声请在文件名带上「人声」「干声」或 `vocal`。同名多份时用 `--source` 指定。每个结果都保存在 `renders` 的新子目录。
+3. 或把文件放在 `inbox`，双击 [make.cmd](make.cmd)。按文件名识别「盲选」「大展鸿图」，有干声请在文件名带上「人声」「干声」或 `vocal`。同名多份时用 `--source` 指定。默认制作 A / B 两版，每个结果都保存在 `renders` 的新子目录。
 
 ```powershell
 git clone https://github.com/Yinita/phasecrate.git
@@ -44,12 +46,14 @@ python dj.py batch --preview
 ```powershell
 python dj.py plan "《盲选》 Big Room"
 python dj.py mix "《盲选》 Big Room" --preview
-python dj.py mix "《大展鸿图》 hard techno raw" --stems
+python dj.py mix "《大展鸿图》 hard techno raw" --version both --stems
 python dj.py mix "《因果》 工业 hard techno 156 BPM" --source "inbox/我的干声.wav" --kind vocal --bpm 78 --bars 8
 python dj.py mix "空灵 Big Room" --bed "inbox/我的伴奏.wav" --source "inbox/我的片段.wav" --kind sample --cue 30 --start 0
 ```
 
-- `mix` 自动检测速度、强拍和活跃片段，选用完整伴奏，将一个连续片段做保调变速、声音塑形、伴奏自动闪避和短回声，最后校验响度、峰值、静音与 MP3 时长。无需调用语言模型。
+- `mix` 自动检测速度、强拍和活跃片段，选用完整伴奏，将现有音频做保调变速、声音塑形、伴奏自动闪避和短回声，最后校验响度、峰值、静音与 MP3 时长。无需调用语言模型。
+- `--version A` 选 Prism 或 Foundry，`--version B` 选 Halo 或 Kiln，`--version both` 对比两版。也可直接在想法中写「B 版」「钢琴」「160 BPM」「第二个 Drop」「间奏」「8 小节」等。
+- `--sections auto` 在常规完整导出里分析素材前 150 秒。人声足够时按原顺序选两段，前一段最多 8 小节，后一段最多 16 小节，分别引入两次 Drop。`--sections one` 锁定单段，`--sections two` 在试听时也尝试双段。短素材只使用一次，手动指定时间或外部伴奏时走单段。
 - `--kind mix` 从整曲中提取人声，`--kind vocal` 直接用干声，`--kind sample` 保留片段的原有内容。默认按文件名判断。
 - 速度或齐拍不准时，用 `--bpm` 指定原始速度、`--start` 指定素材起点、`--cue` 指定伴奏入点。时间单位都是秒。想让副歌落在第二次 Drop 前，可把 Prism 的入点设为 75，Foundry 设为 61.538，混入 8 小节。
 - 用 `--guide auto` 启用保守的调性匹配，或 `--shift -2` 手动移调。自动检测是估计值。说唱、清唱、鼓组、转调歌曲和现场录音请优先听感校准。
@@ -58,7 +62,7 @@ python dj.py mix "空灵 Big Room" --bed "inbox/我的伴奏.wav" --source "inbo
 
 ## 新伴奏与复用成本
 
-网页使用两首固定伴奏。要制作全新的器乐，运行 `python dj.py brief "空灵 钢琴 Big Room 128 BPM"` 获取一段简短的 Sound 参数，在已连接 Sound 的会话中生成。拿到 WAV 后可用 `--bed` 接入同一套混音流程。整曲创作需要 Sound，纯本地搜索、分析和混音不产生模型 token。
+网页内置四首伴奏。要制作全新的器乐，运行 `python dj.py brief "空灵 钢琴 Big Room 128 BPM"` 获取一段简短的 Sound 参数，在已连接 Sound 的会话中生成。拿到 WAV 后可用 `--bed` 接入同一套混音流程。整曲创作需要 Sound，纯本地搜索、分析和混音不产生模型 token。
 
 ## 采样包
 

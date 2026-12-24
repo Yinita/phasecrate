@@ -61,6 +61,9 @@ export function createEditor(items,onChange){
     $('sourceWave').querySelector('i').style.left=pos*100+'%'
     $('sourceWave').setAttribute('aria-valuemax',source.audio.duration.toFixed(3))
     $('sourceWave').setAttribute('aria-valuenow',$('startAt').value)
+    for(const b of $('suggestions').querySelectorAll('button')){
+      b.setAttribute('aria-pressed',String(Math.abs(Number(b.dataset.start)-Number($('startAt').value))<.006))
+    }
   }
   function status(s,show=true){
     $('progress').textContent=s
@@ -73,13 +76,15 @@ export function createEditor(items,onChange){
   }
   function select(t,force=false){
     if(t===track&&!force)return
+    const preserve=!force && t.family===track?.family
     if(t!==track){background=null;lastBed=null}
     track=t
-    document.querySelectorAll(".templates button").forEach(b=>b.classList.remove("picked"))
     $('into').innerHTML='当前伴奏 <b>'+t.title+' / '+t.bpm+' BPM</b>'
+    if(preserve){clean();return}
+    document.querySelectorAll(".templates button").forEach(b=>b.classList.remove("picked"))
     $('cue').innerHTML=[['lead1','Drop 1 前'],['lead2','Drop 2 前'],['drop1','Drop 1 起'],['drop2','Drop 2 起'],
         ['break','间奏起点'],['build','第一段渐强'],['intro','从头开始']].map(v=>'<option value="'+v[0]+'">'+v[1]+'</option>').join('')
-    const raw=t.id==='foundry'
+    const raw=t.family==='raw'
     $('drive').value=raw?'42':'0'
     $('echo').value=raw?'10':'16'
     $('bars').value=source?.bars?String(source.bars):'16'
@@ -97,6 +102,16 @@ export function createEditor(items,onChange){
   async function loadFile(file,label,libEntry=null){
     if(!file || busy)return
     if(file.size>160*1024*1024){notice('文件超过 160 MB，请用本地命令行处理。',true);return}
+    if(!libEntry&&!$('ideaText').value.trim()){
+      const name=file.name||''
+      const key=/盲[选選]|mangxuan/i.test(name)?'prism':/大展[鸿宏鴻][图圖]|dazhanhongtu/i.test(name)?'foundry':''
+      if(key) {
+        const same=track.family===(key==='prism'?'big':'raw')
+        const previous=track.id
+        document.querySelector('[data-preset="'+key+'"]').click()
+        if(same)onChange(previous,false)
+      }
+    }
     const seq=++loading
     clean()
     stopAll()
@@ -107,7 +122,12 @@ export function createEditor(items,onChange){
       if(decoded.duration>600)throw Error('浏览器支持 10 分钟内的录音。长文件请用本地版。')
       if(decoded.duration<.015)throw Error('片段短于 15 毫秒。')
       const pcm=decoded.getChannelData(0).slice()
-      const res=await runWorker({type:'analyze',pcm,sr:decoded.sampleRate,target:track.bpm},[pcm.buffer])
+      if(decoded.numberOfChannels>1){
+        const right=decoded.getChannelData(1)
+        for(let i=0;i<pcm.length;i++)pcm[i]=.6*pcm[i]+.4*right[i]
+      }
+      const bars=libEntry?0:Number($('bars').value)
+      const res=await runWorker({type:'analyze',pcm,sr:decoded.sampleRate,target:track.bpm,bars},[pcm.buffer])
       if(seq!==loading)return
       wave=res.wave
       const known=libEntry?.bpm||(!libEntry&&res.bpm&&res.confidence>30?res.bpm:null)
@@ -123,18 +143,36 @@ export function createEditor(items,onChange){
       $('srcBpm').value=known??''
       $('sync').checked=!!known
       $('startAt').max=(decoded.duration-.01).toFixed(3)
-      $('startAt').value=known?source.phase.toFixed(2):0
+      const picks=res.suggestions||[]
+      const container=$('suggestions')
+      container.replaceChildren()
+      container.hidden=!picks.length
+      if(picks.length){
+        const label=document.createElement('span')
+        label.textContent='起点建议'
+        container.append(label)
+        for(const point of picks){
+          const b=document.createElement('button')
+          b.dataset.start=point
+          b.title='将素材起点设为 '+point+' 秒'
+          b.textContent=format(point)
+          b.onclick=()=>snap(point/source.audio.duration)
+          container.append(b)
+        }
+      }
+      $('startAt').value=picks[0]??(known?source.phase.toFixed(2):0)
       const preset=document.querySelector('.templates .picked')?.dataset.preset
       $('bars').value=libEntry?.bars?String(libEntry.bars):preset==='foundry'?'8':$('bars').value
       $('nudge').value=0
       if(libEntry?.type==='Loop' && $('cue').value==='lead1' && !preset)$('cue').value='drop1'
       if(!$('ideaNote').hidden)$('ideaNote').textContent='当前音频为 '+orig+'，将与 '+track.title+' 混合。'
-      $('isolate').checked=false
+      const fullSong=local&&!libEntry&&decoded.duration>=50&&!/人声|人聲|干声|清唱|vocals?|acapp?ella|a cappella/i.test(orig)
+      $('isolate').checked=Boolean(fullSong)
       $('level').value=libEntry&&libEntry.type==='Loop'?-5:0
       measureParams();info();drawSource()
       if(!libEntry&&decoded.duration>12) {
         const rhythm=known?'估计 '+known+' BPM，置信度 '+res.confidence+'%。':'节拍不明确，保留原速。'
-        status(rhythm+(local?' 整曲可在更多参数里提取人声。':' 整曲会保留原伴奏，提取人声请用本地版。'))
+        status((picks.length?'已选活跃片段，可点时间切换。':'')+rhythm+(fullSong?' 已开启本机人声分离，可在更多参数里关闭。':local?' 整曲可在更多参数里提取人声。':' 整曲会保留原伴奏，提取人声请用本地版。'))
       }else status('',false)
     }catch(e){notice(e.message,true);status('',false)}
     finally{buttonLock(false);$('file').value=''}
@@ -143,21 +181,28 @@ export function createEditor(items,onChange){
     if(busy){notice('请等待当前处理结束。');return}
     if(location.hash!=='#studio')location.hash='studio'
     stopAll()
+    const seq=++loading
+    buttonLock(true)
     status('正在获取 '+s.name+'…')
     try{
       const file=await (await fetchOk(s.file)).blob()
+      if(seq!==loading)return
+      buttonLock(false)
       await loadFile(file,s.name+' · '+s.category,s)
-      if(source) {
+      if(source?.file===file) {
         $('mixdesk').scrollIntoView({block:'nearest',behavior:'smooth'})
         notice(s.name+' 已加入混音台')
       }
     }catch(e){notice(e.message,true);status('',false)}
+    finally{buttonLock(false)}
   }
   function remove(){
     loading++
     clean()
     release(clip)
     source=null;wave=null
+    $('suggestions').hidden=true
+    $('suggestions').replaceChildren()
     $('ideaNote').hidden=true
     $('fileName').textContent=''
     $('sourceDetails').hidden=true
@@ -184,18 +229,38 @@ export function createEditor(items,onChange){
     if(!Number.isFinite(start)||start<0||start>=track.stats.seconds-.025)throw Error('混入点超出伴奏范围。')
     return {start,rate,length}
   }
-  async function getBed(t,full){
-    if(background&&lastBed===t.id+(full?'full':'quick'))return background
-    let data
+  async function backingFile(url,label,id){
+    const response=await fetchOk(url)
+    const total=Number(response.headers.get('Content-Length'))
+    if(!response.body||!total)return response.blob()
+    const reader=response.body.getReader(),parts=[]
+    let size=0,last=-1
+    while(true){
+      const part=await reader.read()
+      if(part.done)break
+      parts.push(part.value)
+      size+=part.value.byteLength
+      const pct=Math.floor(100*size/total)
+      if(id!==job){await reader.cancel();throw Error('参数已更新，请重新试听。')}
+      if(pct!==last)status(label+' · '+pct+'%')
+      last=pct
+    }
+    status('正在解码伴奏并处理混音…')
+    return new Blob(parts)
+  }
+  async function getBed(t,full,id){
+    if(background && (lastBed===t.id+'full' || (!full&&lastBed===t.id+'quick')))return background
+    let data,lossless=full
     try {
-      data=await readFile(audio,await (await fetchOk(full?t.master:t.url)).blob())
+      data=await readFile(audio,await backingFile(full?t.master:t.url,full?'正在载入无损伴奏':'正在载入试听伴奏',id))
     }catch(e){
-      if(!full)throw e
-      data=await readFile(audio,await (await fetchOk(t.url)).blob())
+      if(!full||id!==job)throw e
+      lossless=false
+      data=await readFile(audio,await backingFile(t.url,'正在尝试 MP3 伴奏',id))
       notice('无损伴奏无法解码，已改用 MP3 音源。')
     }
     if(data.duration<t.stats.seconds-.2)throw Error('伴奏载入不完整，请重试。')
-    if(t===track) {background=data;lastBed=t.id+(full?'full':'quick')}
+    if(t===track) {background=data;lastBed=t.id+(lossless?'full':'quick')}
     return data
   }
   async function isolate(a){
@@ -235,7 +300,7 @@ export function createEditor(items,onChange){
       }
       if(id!==job)return
       status(full?'正在载入无损伴奏并导出立体声 WAV…':'正在按混入位置生成试听…')
-      const music=await getBed(t,full)
+      const music=await getBed(t,full,id)
       if(id!==job)return
       const bed=channels(music,left,end-left)
       const r=await runWorker({type:'mix',bed,source:pair,params:p},[...pair,...bed].map(x=>x.buffer))
@@ -267,7 +332,7 @@ export function createEditor(items,onChange){
   $('loadFile').onclick=()=>$('file').click()
   $('file').onchange=e=>loadFile(e.target.files[0])
   $('clearSource').onclick=remove
-  $('demo').onclick=()=>use(items.find(s=>s.category==='Vox'&&s.name===(track.id==='foundry'?'Into The Dark':'Close Your Eyes')))
+  $('demo').onclick=()=>use(items.find(s=>s.category==='Vox'&&s.name===(track.family==='raw'?'Into The Dark':'Close Your Eyes')))
   $('render').onclick=()=>run(false)
   $('export').onclick=()=>run(true)
   $('fine').onclick=()=>{
@@ -312,13 +377,19 @@ export function createEditor(items,onChange){
     e.preventDefault()
     const s=$('ideaText').value.toLowerCase().trim()
     if(!s){notice('输入想法，比如「空灵的 Big Room」。');return}
-    const big=/big[\s-]*room|主舞台|大房间|音乐节|盲[选選]/i.test(s)
-    const hard=/techno|schranz|仓库|硬派|工业|硬核|铁克诺|大展[鸿宏鴻][图圖]|因果/i.test(s)
-    const raw=/raw|毛刺|粗粝|工业|脏|凶|狠/i.test(s)
-    const explicitBig=/big[\s-]*room|主舞台|大房间|音乐节/i.test(s)
-    const b=/(\d{2,3})\s*bpm/i.exec(s)
-    const id=explicitBig?'prism':hard||raw?'foundry':big?'prism':b&&Number(b[1])>144?'foundry':track.id
+    const big=/big[\s-]*room|主舞台|大房间|音乐节|盲[选選]|festival|prism|halo/i.test(s)
+    const hard=/techno|schranz|仓库|硬派|工业|硬核|铁克诺|大展[鸿宏鴻][图圖]|因果|foundry|kiln/i.test(s)
+    const raw=/raw|毛刺|粗糙|狂暴|粗粝|工业|工業|脏|髒|凶|狠|大展[鸿宏鴻][图圖]/i.test(s)
+    const explicitBig=/big[\s-]*room|主舞台|大房间|音乐节|festival|halo|prism/i.test(s)
+    const b=/(\d{2,3}(?:\.\d+)?)\s*bpm|bpm\s*(\d{2,3}(?:\.\d+)?)/i.exec(s)
+    const target=b?Number(b[1]||b[2]):0
+    const family=explicitBig?'big':hard||raw?'raw':big?'big':b?(target>144?'raw':'big'):track.family
+    const alt=/b\s*版|版本\s*b|halo|kiln/i.test(s)||(!/a\s*版|版本\s*a|prism|foundry/i.test(s)&&
+      (family==='big'?target>=130||/钢琴|弦乐|旋律向/.test(s):target>=159||/锣|木击|铜鑼/.test(s)))
+    const id=family==='big'?(alt?'halo':'prism'):(alt?'kiln':'foundry')
     onChange(id,true)
+    if(/盲[选選]/.test(s)&&family==='big')$('cue').value='break'
+    if(/大展[鸿宏鴻][图圖]/.test(s)&&family==='raw')$('bars').value='8'
     if(raw)$('drive').value=70
     if(/清澈|干净|通透|清亮|clean/.test(s))$('drive').value=0
     if(/空灵|梦幻|长回声|echo|空间/.test(s))$('echo').value=28
@@ -330,8 +401,8 @@ export function createEditor(items,onChange){
     measureParams();info();clean()
     const title=s.match(/盲[选選]|大展[鸿宏鴻][图圖]|因果|《([^》]+)》/)
     const hint=title?'《'+(title[1]||title[0])+'》':'音频'
-    const matchNote=!big&&!hard&&!raw&&!b?'未识别风格，保留当前伴奏。':'已匹配 '+track.genre+' · '+track.bpm+' BPM。'
-    const bpmNote=b&&Number(b[1])!==track.bpm?'网页使用伴奏原速，自定义目标速度请用本地命令。':''
+    const matchNote=!big&&!hard&&!raw&&!b?'按当前风格匹配 '+track.title+'。':'已匹配 '+track.title+' · '+track.bpm+' BPM。'+track.description+'。'
+    const bpmNote=b&&target!==track.bpm?'网页使用伴奏原速，自定义目标速度请用本地命令。':''
     $('ideaNote').textContent=matchNote+bpmNote+(source?'当前素材为 '+source.orig+'。':'请导入'+hint+'的干声或片段。')
     $('ideaNote').hidden=false
   }

@@ -82,7 +82,7 @@ export function buildLibrary(items,load){
     return row
   }
   function picks(ident){
-    const preferred=ident==='prism'?['Glass · Bounce','Close Your Eyes','Fire 01','Silver 01']:
+    const preferred=['prism','halo'].includes(ident)?['Glass · Bounce','Close Your Eyes','Fire 01','Silver 01']:
                                     ['Steel · Furnace','Into The Dark','Crush 01','Gravity 01']
     const selected=preferred.map(title=>items.find(s=>s.name===title&&s.edit==='Source')).filter(Boolean)
     for(const genre of ['Kick','Vox','FX','Clap','Synth','Bass']){

@@ -145,9 +145,24 @@ export function decks(tracks,choose) {
       paint(t)
     }
   }
-  for(const [i,t] of tracks.entries()){
+  const families=[...new Set(tracks.map(t=>t.family))]
+  // Keep the same section and beat offset when auditioning another arrangement.
+  function swap(t,next) {
+    if(current===t&&t!==next&&!a.paused) {
+      const mark=t.markers.filter(m=>m.sec<=a.currentTime&&next.markers.some(n=>n.label===m.label)).at(-1)
+      const start=next.markers.find(n=>n.label===mark.label).sec
+      const end=next.markers.find(n=>n.sec>start)?.sec??next.stats.seconds
+      const offset=(a.currentTime-mark.sec)*t.bpm/next.bpm
+      seek(next,start+(offset%(end-start)))
+    } else choose(next)
+    $('deck-'+next.id).querySelector('[data-version="'+next.id+'"]').focus({preventScroll:true})
+  }
+  for(const t of tracks.slice().sort((a,b)=>families.indexOf(a.family)-families.indexOf(b.family))){
+    const i=families.indexOf(t.family)
+    const versions=tracks.filter(v=>v.family===t.family)
     const panel=document.createElement('article')
     panel.className='deck'
+    panel.hidden=t!==versions[0]
     panel.id='deck-'+t.id
     panel.style.setProperty('--tint',t.color)
     const cues=t.markers.filter(m=>m.label.startsWith('Drop'))
@@ -162,12 +177,15 @@ export function decks(tracks,choose) {
       '<div role="slider" tabindex="0" class="wave" aria-label="'+t.title+' 播放进度" aria-valuemin="0" aria-valuemax="'+t.stats.seconds+'" aria-valuenow="0"><canvas></canvas>'+
       cues.map(m=>'<i class="flag" style="left:'+100*m.sec/t.stats.seconds+'%"></i>').join('')+'</div>'+
       '<div class="deck-footer"><span class="clock"><b>00:00</b> / '+format(t.stats.seconds)+'</span>'+
+      '<div class="versions" role="group" aria-label="'+t.genre+' 伴奏版本">'+
+      versions.map(v=>'<button data-version="'+v.id+'" aria-label="'+v.version+' 版 '+v.title+' '+v.bpm+' BPM" aria-pressed="'+(t===v)+'" title="'+v.title+' · '+v.bpm+' BPM · '+v.description+'">'+v.version+'</button>').join('')+'</div>'+
       '<div class="links"><a href="'+t.url+'" download="'+t.title+'.mp3" aria-label="下载 '+t.title+' MP3">'+icon('download')+'MP3</a>'+
       '<a href="'+release+t.id+'.wav" aria-label="下载 '+t.title+' WAV">'+icon('download')+'WAV</a></div></div>'
     $('decks').append(panel)
+    panel.querySelectorAll('[data-version]').forEach((button,n)=>button.onclick=()=>swap(t,versions[n]))
     const wave=panel.querySelector('.wave')
     panel.addEventListener('click',e=>{
-      if(e.target.closest('a,.wave,.play,.cover,.drop'))return
+      if(e.target.closest('a,.wave,.play,.cover,.drop,.versions'))return
       if(t!==current) a.pause()
       choose(t)
     })
@@ -181,6 +199,7 @@ export function decks(tracks,choose) {
   return {repaint,toggle,select(t){
     for(const row of tracks){
       const p=$('deck-'+row.id)
+      if(row.family===t.family)p.hidden=row!==t
       p.classList.toggle('active',row===t)
       const b=p.querySelector('.choose')
       b.setAttribute('aria-pressed',String(row===t))

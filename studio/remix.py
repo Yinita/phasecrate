@@ -1,7 +1,6 @@
 """Offline DJ editing of supplied recordings against complete, existing instrumentals."""
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import re
@@ -14,11 +13,11 @@ import numpy as np
 from scipy import ndimage
 import soundfile as sf
 
-from . import RATE, SITE, RENDERS, CACHE
-from .analyze import choose_excerpt, key_estimate, tempo
+from . import RATE, SITE, RENDERS
+from .analyze import key_estimate, tempo
 from .brief import find_source, parse
 from .dsp import db, dump, edge_fade, filter_audio, gain, loudness, master, quality, read, rms_blocks, save_pair
-from .vocals import separate
+from .placements import source_passages
 
 
 def clean_name(s):
@@ -50,16 +49,16 @@ def nearest_tempo(src,target):
     return min((src*.5,src,src*2),key=lambda b:abs(math.log2(b/target)))
 
 
-def mix_existing(bed, voice, position, *, raw=False, level=0, wet=.15, bpm=128, vocal=True, duck=3.8):
+def mix_existing(bed, voice, position, *, raw=False, level=0, wet=.15, bpm=128, vocal=True, duck=3.8, layers_only=False):
     """Place a single continuous user excerpt, with linked ducking and tempo delay."""
     if position<0 or position>=len(bed)/RATE: raise ValueError("入点在伴奏范围之外。")
     start=round(position*RATE)
     n=min(len(bed)-start,len(voice))
-    if n<.18*RATE:
+    if n<.015*RATE:
         raise ValueError("入点后可用的素材太短。")
     src=voice[:n]
     if np.max(np.abs(src))<1e-5: raise ValueError("选定片段没有可用的声音。")
-    chain="highpass=f=94,lowpass=f=17400" if vocal else "highpass=f=170,lowpass=f=14300"
+    chain="highpass=f=94,lowpass=f=17400" if vocal else "highpass=f=26,lowpass=f=18400"
     if vocal: chain+=",equalizer=f=3100:t=q:w=1.0:g=1.7"
     src=filter_audio(src,chain)
     def adjust(x,target):
@@ -72,7 +71,7 @@ def mix_existing(bed, voice, position, *, raw=False, level=0, wet=.15, bpm=128, 
     if raw:
         src=.68*src+.32*np.tanh(src*4)/2.1
     src=adjust(src,(-14.4 if vocal else -17.0)+level)
-    src=edge_fade(src,.012,min(.17,n/RATE*.06))
+    src=edge_fade(src,.012 if vocal else .0003,min(.17 if vocal else .008,n/RATE*.06))
     # Fast attack with slow recovery in a control envelope, not the waveform.
     adj=bed.copy()
     env=rms_blocks(src, RATE//200)
@@ -95,27 +94,35 @@ def mix_existing(bed, voice, position, *, raw=False, level=0, wet=.15, bpm=128, 
             if count<=0: break
             tap=src[:count,::-1] if k%2 else src[:count]
             overlay[j:j+count]+=np.float32(g)*tap
-    mix=edge_fade(adj+overlay,.0003,.076)
+    mix=None if layers_only else edge_fade(adj+overlay,.0003,.076)
     return mix, adj, overlay
 
 
 def no_input(plan):
     expected=plan["sourceHint"] or "音频"
     return {"status":"needs_source","source":expected,"genre":plan["genre"],"bpm":plan["bpm"],
-            "action":f"请把可使用的《{expected}》人声或整曲放进 inbox，或传 --source 指向本地音频。未输出冒名混音。"}
+            "action":f"请把可使用的《{expected}》人声或整曲放进 inbox，或传 --source 指向本地音频。"}
 
 
-def render(idea, *, source=None, kind="auto", bpm=None, start=None, cue=None, bars=16,
+def render(idea, *, source=None, kind="auto", bpm=None, start=None, cue=None, bars=None,
            shift=0, level=0, preview=False, high=False, stems=False, guide=None,
-           backing=None, backing_bpm=None, progress=None, output_root=RENDERS):
+           backing=None, backing_bpm=None, progress=None, output_root=RENDERS,
+           version=None, sections="auto"):
     """Returns a compact receipt. Full analysis and decisions stay in the private result folder."""
     t0=time.perf_counter()
-    plan=parse(idea)
+    plan=parse(idea,version)
+    if sections not in ("auto","one","two"): raise ValueError("请选择 one、two 或 auto。")
+    specified=cue is not None or start is not None
+    bars=plan["bars"] if bars is None else bars
     path=Path(source).expanduser() if source else find_source(plan)
     if not path: return no_input(plan)
     if kind not in ("auto","mix","vocal","sample"): raise ValueError("无效音源类型。")
     if kind=="auto":
         kind="vocal" if re.search("人声|人聲|干声|清唱|vocals?|acapella|acappella|a cappella",path.stem,re.I) else "mix"
+    if sections=="two" and (specified or backing or kind=="sample" or bars>16):
+        raise ValueError("双段模式适用于内置伴奏和人声，最长 16 小节。手动起点或片段请用 --sections one。")
+    multi=(sections=="two" or (sections=="auto" and not preview and not specified and not backing
+           and kind!="sample" and bars<=16 and not re.search("第二|间奏|break|drop\\s*2",idea,re.I)))
     if not 1<=bars<=96 or not -18<=level<=9 or not -12<=shift<=12:
         raise ValueError("长度、移调或增益超出支持范围。")
     if start is not None and (not np.isfinite(start) or start<0):
@@ -135,15 +142,27 @@ def render(idea, *, source=None, kind="auto", bpm=None, start=None, cue=None, ba
     else:
         music=read(SITE/track["master"])
         native=track["bpm"]
-        auto_cue=track["cue"]
+        auto_cue=plan["cue"]
+        if plan["position"].startswith("Drop"):
+            drop=next(m["sec"] for m in track["markers"] if m["label"]==plan["position"])
+            auto_cue=max(0.,drop-min(8,bars)*240/native)
+        else:
+            auto_cue=auto_cue*target/native
     if target!=native: music=retime(music,target/native,vocal=False)
     if cue is None: cue=auto_cue*native/target
-    if not np.isfinite(cue) or not 0<=cue<len(music)/RATE-.18:
+    if not np.isfinite(cue) or not 0<=cue<len(music)/RATE-.015:
         raise ValueError("混入点不在伴奏内。")
     seconds=min(bars*240/target,len(music)/RATE-cue)
     # Decode an analysis window without loading long recordings in full.
-    material=read(path,seconds=max(135,seconds*1.5+10))
-    base_info=tempo(material,target,bpm)
+    material=read(path,seconds=max(150,seconds*1.5+10))
+    if len(material)<.45*RATE:
+        if np.max(np.abs(material))<1e-5 or len(material)<RATE*.015:
+            raise ValueError("音频过短或接近静音。")
+        if bpm is not None and not 45<=bpm<=230: raise ValueError("手动 BPM 范围为 45 到 230。")
+        base_info={"bpm":bpm or target,"phase":0.,"confidence":0.,"measured":None}
+    else:
+        base_info=tempo(material,target,bpm)
+    base_info["manual"]=bpm is not None
     tempo0=nearest_tempo(base_info["bpm"],target)
     speed=target/tempo0
     if (kind!="mix" and not bpm and (base_info["confidence"]<.4 or len(material)<RATE*8)):
@@ -154,27 +173,18 @@ def render(idea, *, source=None, kind="auto", bpm=None, start=None, cue=None, ba
         notes.append("未发现稳定节拍，保留原速。可用 --bpm 设置。")
     if abs(speed-1)>.25:
         notes.append("变速幅度超过 25%，请检查拍速或使用半倍速。")
-    if start is None:
-        start=choose_excerpt(material,seconds*speed,base_info)
-    # Keep the precise chosen musical interval, with padding only for the separator's analysis.
-    need=seconds*speed
-    pad=1.0 if kind=="mix" else 0
-    begin=max(0,start-pad)
-    src=read(path,start=begin,seconds=need+(start-begin)+pad)
-    offset=round((start-begin)*RATE)
-    if offset+RATE*.17>=len(src): raise ValueError("素材起点超出音频范围。")
-    if kind=="mix":
-        isolated=separate(src,high=high,progress=progress)
-        ratio=float(db(np.linalg.norm(isolated)/max(1e-8,np.linalg.norm(src))))
-        if ratio<-34:
-            raise ValueError("该段未检测到清晰人声。请调整 --start 或用 --kind sample 保留原声。")
-        if ratio<-22:
-            notes.append("这一段的人声较弱，请核听分离效果。")
-        src=isolated
-    src=src[offset:offset+round(need*RATE)]
-    if len(src)<.18*RATE: raise ValueError("选中的音频片段太短。")
-    source_key=key_estimate(src)
-    bed_key=key_estimate(music[round(cue*RATE):round((cue+seconds)*RATE)])
+    parts=source_passages(path,material,base_info,kind,speed,start,cue,seconds,high,progress,
+                           track=track,target=target,bars=bars,multi=multi,notes=notes)
+    del material
+    if len(parts)==1 and not specified and not backing and plan["position"].startswith("Drop"):
+        drop=next(m["sec"] for m in track["markers"] if m["label"]==plan["position"])*native/target
+        length=len(parts[0].audio)/RATE/speed
+        parts[0].cue=max(0.,drop-min(8*240/target,length+(.13 if length<4 else 0)))
+    if sections=="two" and len(parts)<2 and not any("单段" in note for note in notes):
+        notes.append("可用音频时长不足，已采用单段。")
+    # Estimate a single compatible shift and retain it for both phrases.
+    source_key=key_estimate(np.concatenate([p.audio for p in parts]))
+    bed_key=key_estimate(np.concatenate([music[round(p.cue*RATE):round(p.cue*RATE+len(p.audio)/speed)] for p in parts]))
     if guide=="auto" and kind!="sample" and not shift:
         if min(source_key["confidence"],bed_key["confidence"])>.53:
             # Compare tonic pitch in relative major space, and avoid large shifts.
@@ -184,22 +194,28 @@ def render(idea, *, source=None, kind="auto", bpm=None, start=None, cue=None, ba
             if abs(diff)<=3: shift=diff
             else: notes.append("两条录音的估计调性相距较远，未自动移调。")
         else: notes.append("调性置信度不足，未自动移调。")
-    src=retime(src,speed,shift,kind!="sample")
-    original_cue=cue
+    for part in parts:
+        part.audio=retime(part.audio,speed,shift,kind!="sample")
+    left=0.
     if preview:
-        # Trim a contiguous window with the transition and a little runway.
-        end=min(len(music)/RATE,max(cue+len(src)/RATE+5, cue+8*240/target+4))
-        left=max(0,cue-2*240/target)
+        last=parts[-1]
+        end=min(len(music)/RATE,max(last.cue+len(last.audio)/RATE+5, last.cue+8*240/target+4))
+        left=max(0,parts[0].cue-2*240/target)
         music=music[round(left*RATE):round(end*RATE)]
-        cue-=left
     if plan["raw"]:
         music=.72*music+.28*np.tanh(2.55*music)/1.48
-    mixed,accomp,placed=mix_existing(music,src,cue,raw=plan["raw"],level=level,
-                                    bpm=target,vocal=kind!="sample",wet=.115 if plan["raw"] else .165)
+    accomp=music
+    placed=np.zeros_like(music)
+    for part in parts:
+        _,accomp,layer=mix_existing(accomp,part.audio,part.cue-left,raw=plan["raw"],level=level,
+                                     bpm=target,vocal=kind!="sample",wet=plan["echo"],layers_only=True)
+        placed+=layer
+    mixed=edge_fade(accomp+placed,.0003,.076)
     y=master(mixed,target=-10.6,peak=-1.35)
     stats=quality(y)
     if stats["clipFrames"] or stats["truePeakDB"]>-.95: raise ValueError("峰值校验失败，未保存。")
     if stats["longestSilence"]>3: notes.append("检测到长留白，请核听。")
+    del mixed,layer,music
     stamp=datetime.now().strftime("%Y%m%d-%H%M%S")+"-"+uuid.uuid4().hex[:5]
     name=clean_name(path.stem)+"-"+(clean_name(backing.stem) if backing else track["title"])
     folder=Path(output_root)/(name+"-"+stamp)
@@ -207,15 +223,20 @@ def render(idea, *, source=None, kind="auto", bpm=None, start=None, cue=None, ba
     wav=folder/("preview.wav" if preview else "mix.wav")
     save_pair(wav,y,name,"Local edit")
     if stems:
-        for n,w in [("source",src),("placed",placed),("backing",accomp)]:
+        for i,part in enumerate(parts):
+            file="source.wav" if not i else f"source-{i+1}.wav"
+            sf.write(folder/file,part.audio,RATE,subtype="FLOAT")
+        for n,w in [("placed",placed),("backing",accomp)]:
             sf.write(folder/(n+".wav"),w,RATE,subtype="FLOAT")
-    details={"idea":idea,"version":1,"plan":plan,"sourceFile":path.name,
+    edits=[part.receipt(left) for part in parts]
+    details={"idea":idea,"version":2,"plan":plan,"sourceFile":path.name,
              "backingFile":backing.name if backing else track["master"],
-             "kind":kind,"start":round(float(start),4),"originalCue":round(float(original_cue),4),
-             "cue":round(float(cue),4),"bars":bars,"speed":round(speed,6),"semitones":shift,
+             "kind":kind,"placements":edits,"start":edits[0]["start"],"originalCue":edits[0]["originalCue"],
+             "cue":edits[0]["cue"],"bars":bars,"speed":round(speed,6),"semitones":shift,
              "level":level,"analysis":base_info,"sourceKey":source_key,"backingKey":bed_key,
              "quality":stats,"preview":preview,"notes":notes,
              "elapsed":round(time.perf_counter()-t0,2),"high":high}
     dump(folder/"edit.json",details)
-    return {"status":"ok","audio":str(wav),"targetBPM":target,"LUFS":stats["lufs"],
+    return {"status":"ok","audio":str(wav),"track":backing.stem if backing else track["title"],
+            "sections":len(edits),"targetBPM":target,"LUFS":stats["lufs"],
             "truePeak":stats["truePeakDB"],"elapsed":details["elapsed"],"notes":notes}

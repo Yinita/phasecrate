@@ -40,7 +40,7 @@ if __name__=="__main__":
                 page.wait_for_timeout(115)
                 d=page.evaluate("""()=>({
                    x:document.body.scrollWidth-window.innerWidth,
-                   clip:[...document.querySelectorAll('.track-title,.controls,.primary,.tr,.desk,.header-side,.readout,nav button,.deck-top,.deck-info,.meta,.action-line,.row-line')].filter(x=>x.clientWidth && x.scrollWidth-x.clientWidth>2).map(x=>[x.className,x.scrollWidth-x.clientWidth]).slice(0,3)
+                   clip:[...document.querySelectorAll('.deck-footer,.track-title,.controls,.primary,.tr,.desk,.header-side,.readout,nav button,.deck-top,.deck-info,.meta,.action-line,.row-line')].filter(x=>x.clientWidth && x.scrollWidth-x.clientWidth>2).map(x=>[x.className,x.scrollWidth-x.clientWidth]).slice(0,3)
                 })""")
                 if d["x"] or d["clip"]:print(w,tab,d)
                 if (tab=="studio" and w in [320,390,768,1024,1280,1440]) or tab=="library" and w in [390,1440] or tab=="guide" and w==1280:

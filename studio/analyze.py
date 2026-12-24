@@ -102,26 +102,64 @@ def key_estimate(x):
                 confidence=round(float(np.clip(best*(.45+min(.55,4*(best-scores[1][0]))),0,1)),3))
 
 
-def choose_excerpt(x, length, info, sr=RATE):
-    """Pick an active beat-aligned window without repeating or inventing any audio."""
-    if length*sr >= len(x):
-        return 0.
+def rank_excerpts(x, length, info, sr=RATE):
+    """Return existing windows with active bodies and minimal cuts into a word."""
+    if length*sr>=len(x):
+        return [(0.,1.)]
     beat=60/info["bpm"]
     max_start=len(x)/sr-length
     step=.05
     rms=rms_blocks(x,round(step*sr))
-    active = db(rms)-np.percentile(db(rms),92)
-    score = np.clip((active+40)/37,0,1.15)
-    starts=np.arange(info["phase"],max_start+1e-5,beat)
-    if not len(starts): return 0.
+    # Use a robust reference, including for a sparse dry recording with a quiet tail.
+    peak=np.max(rms)
+    if peak<1e-5: return []
+    reference=max(peak*.16,np.percentile(rms,92))
+    active=db(rms)-db(reference)
+    score=np.clip((active+36)/34,0,1.1)
+    if info["confidence"]<.24 and not info.get("manual"):
+        starts=np.arange(0.,max_start+1e-5,.10)
+    else:
+        starts=np.arange(info["phase"],max_start+1e-5,beat)
+    if not len(starts): starts=np.array([0.])
     idx=np.clip(np.rint(starts/step).astype(int),0,len(score)-1)
     end=np.clip(idx+round(length/step),0,len(score))
-    cs=np.r_[0,score.cumsum()]
-    body=(cs[end]-cs[idx])/np.maximum(1,end-idx)
-    # Reward clear entrances and a natural phrase ending. Do not snap to an internal word.
-    back=np.maximum(0,idx-4)
-    after=np.minimum(len(score),end+3)
-    contrast=(cs[np.minimum(idx+8,len(score))]-cs[idx])/8-(cs[idx]-cs[back])/4
-    finish=(cs[after]-cs[end])/3
-    score=body+.125*contrast-.075*finish
-    return round(float(starts[np.argmax(score)]),4)
+    cs=np.r_[0,score.cumsum(dtype="float64")]
+    def avg(i,j):
+        return (cs[np.clip(j,0,len(score))]-cs[np.clip(i,0,len(score))])/np.maximum(1,j-i)
+    body=avg(idx,end)
+    contrast=avg(idx,idx+12)-avg(idx-4,idx)
+    finish=avg(end,end+4)
+    # Penalize hard cuts at either edge, keeping a little pre-roll when possible.
+    cuts=np.minimum(avg(idx-2,idx),avg(idx,idx+2))+np.minimum(avg(end-2,end),avg(end,end+2))
+    # A brief dip between two syllables is too short. Prefer a full breath before
+    # the first consonant and reserve a few frames for the natural tail.
+    near=ndimage.maximum_filter1d(score,size=9,origin=4,mode="constant")
+    before=near[np.maximum(0,idx-1)]*(idx>0)
+    tail=avg(end-3,end)
+    rest=np.clip(1-avg(idx-3,idx+5)*2,0,1)
+    scores=body+.08*contrast-.035*finish-.11*cuts-.16*before-.16*tail-.13*avg(idx-12,idx)+.20*rest
+    return [(round(float(starts[i]),4),float(scores[i])) for i in np.argsort(-scores) if body[i]>.035]
+
+
+def choose_excerpt(x,length,info,sr=RATE):
+    candidates=rank_excerpts(x,length,info,sr)
+    return candidates[0][0] if candidates else 0.
+
+
+def choose_two(x,lengths,info,sr=RATE):
+    """Two different, chronologically ordered passages. No duplicated or filled audio."""
+    first,second=lengths
+    if len(x)/sr<first+second+.08:return None
+    a=sorted(rank_excerpts(x,first,info,sr))
+    b=sorted(rank_excerpts(x,second,info,sr))
+    best=None
+    index=0
+    earlier=None
+    for at,score in b:
+        while index<len(a) and a[index][0]+first+.045<=at:
+            if earlier is None or a[index][1]>earlier[1]: earlier=a[index]
+            index+=1
+        if earlier is None or min(earlier[1],score)<.10:continue
+        value=earlier[1]+1.1*score
+        if best is None or value>best[0]: best=(value,earlier[0],at)
+    return best[1:] if best else None

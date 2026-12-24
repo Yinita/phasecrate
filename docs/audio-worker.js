@@ -4,7 +4,52 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n))
 const gain = db => Math.pow(10, db/20)
 const RATE = 48000
 
-function detect(pcm, sr, target) {
+// Score actual passages, with a mild preference for midrange activity and clean cuts.
+// The score locates active material, it does not identify a chorus or a particular singer.
+function activeParts(pcm,sr,secs,bpm,phase){
+  const fps=20,hop=Math.round(sr/fps),n=Math.floor(pcm.length/hop)
+  if(!secs||n<fps*Math.max(12,secs+1))return []
+  const activity=new Float32Array(n)
+  let low=0,mid=0,peak=0
+  const a=1-Math.exp(-2*Math.PI*165/sr),b=1-Math.exp(-2*Math.PI*3700/sr)
+  for(let i=0;i<n;i++){
+    let total=0,band=0
+    for(let j=i*hop;j<(i+1)*hop;j++){
+      const v=pcm[j]
+      low+=a*(v-low);mid+=b*(v-mid)
+      band+=(mid-low)**2
+      total+=v*v
+    }
+    const v=Math.sqrt((band+.04*total)/hop)
+    peak=Math.max(peak,v)
+    activity[i]=v
+  }
+  if(peak<.0001)return []
+  const energy=new Float64Array(n+1)
+  for(let i=0;i<n;i++){
+    const db=20*Math.log10((activity[i]+1e-7)/peak)
+    energy[i+1]=energy[i]+clamp((db+36)/32,0,1.1)
+  }
+  const avg=(start,end)=>(energy[clamp(end,0,n)]-energy[clamp(start,0,n)])/(end-start)
+  const span=Math.round(secs*fps),candidates=[]
+  for(let sec=bpm?phase:0;sec<=(n-span)/fps;sec+=bpm?60/bpm:.10){
+    const i=Math.round(sec*fps),j=i+span
+    const body=avg(i,j),entry=avg(i,i+12)-avg(i-4,i),end=avg(j,j+5)
+    const rest=clamp(1-avg(i-3,i+5)*2,0,1)
+    const cut=Math.min(avg(i-2,i),avg(i,i+2))+Math.min(avg(j-2,j),avg(j,j+2))
+    if(body>.1)candidates.push({at:Math.round(1000*sec)/1000,
+      score:body+.08*entry-.04*end-.1*cut-.13*avg(i-12,i)-.15*avg(j-3,j)+.2*rest})
+  }
+  candidates.sort((a,b)=>b.score-a.score)
+  const picks=[]
+  for(const point of candidates){
+    if(picks.every(v=>Math.abs(v-point.at)>=Math.max(4,secs*.84)))picks.push(point.at)
+    if(picks.length===3)break
+  }
+  return picks
+}
+
+function detect(pcm, sr, target, bars) {
   // Band-weighted onset strength followed by a normalized multi-lag correlation.
   const f = 200, hop = Math.max(1, Math.round(sr/f))
   const n = Math.floor(Math.min(sr*130, pcm.length)/hop)
@@ -64,7 +109,10 @@ function detect(pcm, sr, target) {
     if(amount>high){high=amount;index=i}
   }
   const phase = index>114 ? 0 : Math.max(0,index*beat/120/f-.008)
-  return {bpm:best>.42 ? nearest : null, confidence:Math.round(clamp(best/2.1,0,1)*100), wave:env,phase}
+  const confidence=Math.round(clamp(best/2.1,0,1)*100)
+  const known=confidence>30?nearest:null
+  const suggestions=activeParts(pcm,sr,bars?bars*240/(known||target):0,known,phase)
+  return {bpm:best>.42 ? nearest : null,confidence,wave:env,phase,suggestions}
 }
 
 function matchTempo(bpm,target){
@@ -200,7 +248,7 @@ function edit({bed,source,params:p}) {
 onmessage = e=>{
   try {
     const m=e.data
-    if(m.type==='analyze')postMessage(detect(m.pcm,m.sr,m.target))
+    if(m.type==='analyze')postMessage(detect(m.pcm,m.sr,m.target,m.bars))
     else{
       const r=edit(m)
       postMessage(r,[r.buffer])

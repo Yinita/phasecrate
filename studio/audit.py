@@ -9,6 +9,7 @@ import zipfile
 import numpy as np
 from . import RATE, SITE, RENDERS
 from .analyze import tempo
+from .crate import entry_zip_name
 from .dsp import read, quality, dump
 
 
@@ -37,7 +38,7 @@ def validate_kit():
             else:
                 onset=np.flatnonzero(a > a.max()*.03)
                 if len(onset) and (onset[0]>.15*RATE and row["edit"]=="Source" and row["category"] in ("Kick","Snare","Hat","Clap")):
-                    flags.append([row["name"],row["id"],round(onset[0]/RATE,3)])
+                    flags.append([row["name"],row["id"],round(float(onset[0])/RATE,3)])
             lengths.append(len(data))
     return dict(files=len(files),frames=sum(lengths),bytes=sum(x["bytes"] for x in items),
                 edits=dict(Counter(x["edit"] for x in items)),categories=dict(Counter(x["category"] for x in items)),
@@ -51,7 +52,9 @@ def audit():
         with zipfile.ZipFile(zfile) as z:
             assert not z.testzip()
             assert sum(1 for fn in z.namelist() if fn.endswith(".wav"))==kit["files"]
-            assert z.read("Phasecrate/samples.json")==(SITE/"samples.json").read_bytes()
+            assert json.loads(z.read("Phasecrate/samples.json"))==json.loads((SITE/"samples.json").read_text(encoding="utf8"))
+            for item in json.loads(z.read("Phasecrate/samples.json")):
+                assert z.read(entry_zip_name(item))==(SITE/item["file"]).read_bytes(), item["id"]
         with zfile.open("rb") as file:
             kit["zipSHA256"]=hashlib.file_digest(file,"sha256").hexdigest()
     print(kit, flush=True)

@@ -2,7 +2,7 @@
 
 ## Audio
 
-The two instrumental backing tracks, drum reels, effects, instrument shots and spoken English calls were created for this collection using OpenAI Sound. Phasecrate applies local segmentation, fades, gain control and the edits described in the catalog. The titles Prism and Foundry refer to these instrumental recordings only. No recording of a referenced commercial song is included. The source recordings, continuation data, user library and private renders are outside the public tree.
+The four instrumental backing tracks, drum reels, effects, instrument shots and spoken English calls were created for this collection using OpenAI Sound. Phasecrate applies local segmentation, fades, gain control and the edits described in the catalog. The titles Prism, Halo, Foundry and Kiln refer to these instrumental recordings only. No recording of a referenced commercial song is included. The source recordings, continuation data, user library and private renders are outside the public tree.
 
 Every audio asset in the sample browser is listed in [samples.json](docs/samples.json). Source means a cut from a Sound reel, not a full independent recording. Down slows a copy by a factor of 0.75. Tight shortens its decay. Drive adds saturation and Reverse reverses the excerpt. Loop entries state their tempo and bar count.
 

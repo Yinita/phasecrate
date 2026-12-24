@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101110">
-  <meta name="description" content="两套原创电子伴奏、1,140 个 WAV 采样与本地混音台。浏览器内试听、对拍、混音、导出。">
+  <meta name="description" content="四首原创电子伴奏、1,140 个 WAV 采样与本地混音台。浏览器内试听、对拍、混音、导出。">
   <title>Phasecrate — 电子音乐工作台</title>
   <link rel="icon" type="image/svg+xml" href="art/icon.svg">
   <link rel="preload" href="fonts/barlow-condensed.ttf" as="font" type="font/ttf" crossorigin>
@@ -85,6 +85,7 @@
                   <button class="icon" id="clearSource" aria-label="移除音频"><svg><use href="#close"/></svg></button>
                 </div>
                 <div class="mini-seek" id="sourceWave" aria-label="选择素材起点" role="slider" tabindex="0" aria-valuemin="0" aria-valuenow="0" aria-valuemax="1"><canvas></canvas><i></i></div>
+                <div id="suggestions" hidden aria-label="自动建议的素材起点"></div>
               </div>
             </div>
             <div class="source-actions">
@@ -158,15 +159,15 @@
       <div class="page-title"><div><div class="eyebrow"><span></span>GUIDE / 03</div><h1>使用指南</h1></div></div>
       <div class="manual">
         <article><h2>从一段声音开始</h2>
-          <ol><li>在混音台选择 <b>Big Room</b> 或 <b>Raw Hard Techno</b>。点击波形可以跳播，两枚 Drop 按钮会从爆发段前一小节开始播放。</li>
+          <ol><li>在混音台选择 <b>Big Room</b> 或 <b>Raw Hard Techno</b>。点 A / B 切换同一风格的两首编配，保留所选素材和混音参数。点击波形可以跳播，点 Drop 从爆发段前一小节开始听。</li>
           <li>导入已获授权的干声或片段，也可以先试用内置口白。输入想法会匹配伴奏和音色参数，歌名只用于标识素材。</li>
-          <li>选择混入位置、长度及音量。点击片段波形设置起点，展开更多参数可以手动校准 BPM 和入点。勾选对拍后按半速或倍速中最合适的比例变速，短句建议保留原速。</li>
+          <li>选择混入位置、长度及音量。导入长音频后会按中频活动和音量给出最多三个起点建议，可以点时间切换，也可以直接点波形设起点。展开更多参数来手动校准 BPM 和入点。勾选对拍后按半速或倍速中最合适的比例变速，短句建议保留原速。</li>
           <li>先试听，再导出完整的 48 kHz 立体声 WAV。短片段只播放一次，超过所选长度的音频会在末尾淡出。</li></ol>
-          <p>Prism 和 Foundry 是原创器乐伴奏。《盲选》和《大展鸿图》是待导入的工程示例。本站不含这两首原曲、人声或其混音。</p>
+          <p>Big Room 可选铜管主音的 Prism 或钢琴弦乐的 Halo。Raw Hard Techno 可选金属切分的 Foundry 或重失真与铜锣的 Kiln。这四首都是原创器乐伴奏。《盲选》和《大展鸿图》是待导入的工程示例。本站不含这两首原曲、人声或其混音。</p>
           <a href="#studio" class="secondary">返回混音台 <svg><use href="#arrow"/></svg></a>
         </article>
         <article><h2>在本机处理整曲</h2>
-          <p>用本地版从整曲中提取人声。下载项目，在 Windows 下运行 <code>setup.cmd</code>，完成后双击 <code>studio.cmd</code>。也可以把文件放进 <code>inbox</code>，双击 <code>make.cmd</code> 处理两项预设，结果在 <code>renders</code>。</p>
+          <p>用本地版从整曲中提取人声。下载项目，在 Windows 下运行 <code>setup.cmd</code>，完成后双击 <code>studio.cmd</code>。也可以把文件放进 <code>inbox</code>，双击 <code>make.cmd</code> 对两项预设各做一组 A / B。长人声会优先选两个不重叠的片段，分别在两次 Drop 前混入。结果在 <code>renders</code>。</p>
           <pre><code>python dj.py mix "《盲选》 Big Room" --preview
 python dj.py mix "《大展鸿图》 Hard Techno Raw" --stems
 python dj.py find "底鼓 失真"</code></pre>
