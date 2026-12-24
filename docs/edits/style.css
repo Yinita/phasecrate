@@ -130,3 +130,13 @@ h1{font-size:32px}.pack{font-size:11px;gap:4px;padding:8px}.identity{font-size:2
 .archive svg{width:15px;height:15px}
 @media(max-width:485px){.line{display:flex;gap:7px}.cues{flex:auto}.capsule time,.feedback{display:none}.share{border-color:#414549;padding:0 8px}.share span{display:none}.actions{flex:none}.capsule{font-size:12px}.cues .capsule{padding:0 4px}}
 @media(max-width:350px){.cues{gap:4px}.capsule:first-child svg{display:none}.cues .capsule,.share{font-size:11px}.share{padding:0 6px}}
+
+.credits{grid-column:2/-1;min-width:0;color:#aab1b6;margin-top:8px}
+.credits summary{font-size:12px;min-height:24px;gap:7px}
+.credits summary:before{content:'+';font-size:17px;line-height:1;color:var(--lime)}
+.credits[open] summary:before{content:'−'}
+.record{margin:7px 0 9px;font-size:13px;line-height:1.9;overflow-wrap:anywhere}
+.record a{color:var(--lime)}
+.rights{color:#939aa0;border-top:1px solid var(--line);padding:16px 0 26px;font-size:12px;line-height:1.7}
+@media(max-width:825px){.credits{grid-column:1/-1}}
+@media(min-width:826px){article{grid-template-rows:auto auto auto auto}figure{grid-row:1/5}}
